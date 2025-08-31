@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Create Account</title>
+    <link rel="stylesheet" href="signUp.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+<!-- Theme Switcher -->
+<div class="theme-switcher">
+    <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
+        <i class="fas fa-moon" id="themeIcon"></i>
+    </button>
+</div>
+
+<!-- Main Container -->
+<div class="main-container">
+    <!-- Background -->
+    <div class="background-gradient" id="backgroundGradient"></div>
+
+    <!-- Sign-up Card -->
+    <div class="signup-card">
+        <div class="card-grid">
+
+            <!-- Left side - Illustration -->
+            <div class="illustration-side" id="illustrationSide">
+                <div class="text-center text-white relative">
+                    <div class="image-container">
+                        <div class="w-80 h-80 mx-auto mb-6 relative">
+                            <div class="absolute inset-0 bg-white/10 rounded-2xl transform rotate-12"></div>
+                            <div class="absolute inset-4 bg-white/20 rounded-full"></div>
+                            <div class="absolute inset-8 bg-white/30 rounded-lg transform -rotate-6"></div>
+                            <div class="relative z-10 w-full h-full flex items-center justify-center">
+                                <i class="fas fa-user main-icon"></i>
+                            </div>
+                        </div>
+                        <h2 class="text-2xl font-medium mb-2">Join Our Community</h2>
+                        <p class="text-white/80">Create your account and start your journey with us today.</p>
+                    </div>
+                </div>
+
+                <!-- Decorative elements -->
+                <div class="decorative-element square"></div>
+                <div class="decorative-element circle"></div>
+                <div class="decorative-element small-square"></div>
+            </div>
+
+            <!-- Right side - Form -->
+            <div class="form-side">
+                <div class="form-container">
+
+                    <!-- Header -->
+                    <div class="header">
+                        <h1 class="title">Create Account</h1>
+                        <p class="subtitle">Join us today! Please fill in your details.</p>
+                    </div>
+
+                    <!-- Form -->
+                    <form id="signUpForm" class="signup-form">
+
+                        <!-- Name fields -->
+                        <div class="name-row">
+                            <div class="input-group">
+                                <label for="firstName" class="input-label">First Name</label>
+                                <div class="input-wrapper">
+                                    <i class="fas fa-user input-icon"></i>
+                                    <input type="text"
+                                           id="firstName"
+                                           name="firstName"
+                                           placeholder="First Name"
+                                           class="form-input"
+                                           required>
+                                </div>
+                                <div class="error-message" id="firstNameError"></div>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="lastName" class="input-label">Last Name</label>
+                                <div class="input-wrapper">
+                                    <i class="fas fa-user input-icon"></i>
+                                    <input type="text"
+                                           id="lastName"
+                                           name="lastName"
+                                           placeholder="Last Name"
+                                           class="form-input"
+                                           required>
+                                </div>
+                                <div class="error-message" id="lastNameError"></div>
+                            </div>
+                        </div>
+
+                        <!-- Email field -->
+                        <div class="input-group">
+                            <label for="email" class="input-label">Email</label>
+                            <div class="email-container">
+                                <div class="input-wrapper flex-1">
+                                    <i class="fas fa-envelope input-icon"></i>
+                                    <input type="email"
+                                           id="email"
+                                           name="email"
+                                           placeholder="Email"
+                                           class="form-input"
+                                           required>
+                                    <!-- Hidden by default, shown only after verification -->
+                                    <i class="fas fa-check verification-icon" id="emailVerifiedIcon" style="display: none;"></i>
+                                </div>
+                                <button type="button" class="send-otp-btn" id="sendEmailOtpBtn" disabled>
+                                    <span class="btn-text">Send OTP</span>
+                                    <!-- Hidden by default, shown only when sending -->
+                                    <i class="fas fa-spinner btn-spinner" id="sendOtpSpinner" style="display: none;"></i>
+                                </button>
+                            </div>
+                            <div class="error-message" id="emailError"></div>
+                        </div>
+
+                        <!-- Mobile field -->
+                        <div class="input-group">
+                            <label for="mobile" class="input-label">Mobile Number</label>
+                            <div class="input-wrapper">
+                                <i class="fas fa-phone input-icon"></i>
+                                <input type="tel"
+                                       id="mobile"
+                                       name="mobile"
+                                       placeholder="Mobile Number"
+                                       class="form-input"
+                                       required>
+                                <!-- Hidden by default, shown only after verification -->
+                                <i class="fas fa-check verification-icon" id="mobileVerifiedIcon" style="display: none;"></i>
+                            </div>
+                            <div class="error-message" id="mobileError"></div>
+                            <div class="mobile-verify-container" id="mobileVerifyContainer" style="display: none;">
+                                <button type="button" class="verify-mobile-btn" id="verifyMobileBtn">
+                                    <span class="verify-mobile-text">Verify Mobile</span>
+                                    <!-- Hidden by default, shown only when verifying -->
+                                    <i class="fas fa-spinner verify-mobile-spinner" id="verifyMobileSpinner" style="display: none;"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Username and Gender -->
+                        <div class="username-gender-row">
+                            <div class="input-group">
+                                <label for="username" class="input-label">Username</label>
+                                <div class="input-wrapper" id="usernameWrapper">
+                                    <i class="fas fa-user input-icon"></i>
+                                    <input type="text"
+                                           id="username"
+                                           name="username"
+                                           placeholder="Username"
+                                           class="form-input"
+                                           required>
+                                    <!-- Checking spinner - hidden by default -->
+                                    <i class="fas fa-spinner username-check-spinner" id="usernameCheckSpinner" style="display: none;"></i>
+                                    <!-- Success check mark - hidden by default -->
+                                    <i class="fas fa-check username-success-icon" id="usernameSuccessIcon" style="display: none;"></i>
+                                    <!-- Error cross mark - hidden by default -->
+                                    <i class="fas fa-times username-error-icon" id="usernameErrorIcon" style="display: none;"></i>
+                                </div>
+                                <div class="error-message" id="usernameError"></div>
+                                <div class="success-message" id="usernameSuccess"></div>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="gender" class="input-label">Gender</label>
+                                <div class="select-wrapper">
+                                    <select id="gender" name="gender" class="form-select" required>
+                                        <option value="">Select Gender</option>
+                                        <option value="male">Male</option>
+                                        <option value="female">Female</option>
+                                        <option value="other">Other</option>
+                                        <option value="prefer-not-to-say">Prefer not to say</option>
+                                    </select>
+                                    <i class="fas fa-chevron-down select-icon"></i>
+                                </div>
+                                <div class="error-message" id="genderError"></div>
+                            </div>
+                        </div>
+
+                        <!-- Password fields -->
+                        <div class="password-row">
+                            <div class="input-group">
+                                <label for="password" class="input-label">Password</label>
+                                <div class="input-wrapper">
+                                    <i class="fas fa-lock input-icon"></i>
+                                    <input type="password"
+                                           id="password"
+                                           name="password"
+                                           placeholder="Password"
+                                           class="form-input"
+                                           required>
+                                    <button type="button" class="password-toggle" id="passwordToggle">
+                                        <i class="fas fa-eye" id="passwordIcon"></i>
+                                    </button>
+                                </div>
+                                <div class="error-message" id="passwordError"></div>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="confirmPassword" class="input-label">Confirm Password</label>
+                                <div class="input-wrapper">
+                                    <i class="fas fa-lock input-icon"></i>
+                                    <input type="password"
+                                           id="confirmPassword"
+                                           name="confirmPassword"
+                                           placeholder="Confirm Password"
+                                           class="form-input"
+                                           required>
+                                    <button type="button" class="password-toggle" id="confirmPasswordToggle">
+                                        <i class="fas fa-eye" id="confirmPasswordIcon"></i>
+                                    </button>
+                                </div>
+                                <div class="error-message" id="confirmPasswordError"></div>
+                            </div>
+                        </div>
+
+                        <!-- Password strength indicator -->
+                        <div class="password-strength" id="passwordStrength" style="display: none;">
+                            <div class="strength-header">
+                                <i class="fas fa-shield-alt"></i>
+                                <span class="strength-text">Password Strength: <span id="strengthLabel">Weak</span></span>
+                            </div>
+                            <div class="strength-bar">
+                                <div class="strength-fill" id="strengthFill"></div>
+                            </div>
+                            <ul class="strength-requirements" id="strengthRequirements"></ul>
+                        </div>
+
+                        <!-- Submit button -->
+                        <button type="submit" class="submit-btn" id="submitBtn" disabled>
+                            <span class="btn-text">Sign Up</span>
+                            <i class="fas fa-spinner btn-spinner" id="submitSpinner" style="display: none;"></i>
+                        </button>
+
+                    </form>
+
+                    <!-- Footer links -->
+                    <div class="footer-links">
+                        <p class="footer-text">
+                            Already have an account?
+                            <button type="button" class="link-btn" id="signInLink">Sign In</button>
+                            |
+                            <button type="button" class="link-btn" id="homeLink">Go to Home Page</button>
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- OTP Modal -->
+<div class="modal-overlay" id="otpModal" style="display: none;">
+    <div class="modal-content">
+        <!-- Header -->
+        <div class="modal-header">
+            <h2 class="modal-title" id="otpModalTitle">Verify Email</h2>
+            <button class="modal-close" id="closeOtpModal">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Content -->
+        <div class="modal-body">
+            <!-- Info text -->
+            <div class="otp-info">
+                <p class="otp-description">We've sent a 6-digit verification code to</p>
+                <p class="otp-contact" id="otpContactInfo"></p>
+            </div>
+
+            <!-- OTP Input -->
+            <div class="otp-input-group">
+                <label for="otpInput" class="otp-label">Enter Verification Code</label>
+                <input type="text"
+                       id="otpInput"
+                       class="otp-input"
+                       placeholder="000000"
+                       maxlength="6"
+                       autocomplete="off">
+                <p class="otp-hint">Enter the 6-digit code sent to your email</p>
+            </div>
+
+            <!-- Timer -->
+            <div class="otp-timer">
+                <i class="fas fa-clock"></i>
+                <span id="otpTimerText">Time remaining: 2:00</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="modal-actions">
+                <!-- Verify Button -->
+                <button class="verify-btn" id="verifyOtpBtn">
+                    <span class="verify-text">Verify OTP</span>
+                    <!-- Hidden by default, shown only when verifying -->
+                    <i class="fas fa-spinner verify-spinner" id="verifyOtpSpinner" style="display: none;"></i>
+                </button>
+
+                <!-- Resend Button -->
+                <button class="resend-btn" id="resendOtpBtn" style="display: none;">
+                    <i class="fas fa-refresh"></i>
+                    <span class="resend-text">Resend OTP</span>
+                    <!-- Hidden by default, shown only when resending -->
+                    <i class="fas fa-spinner resend-spinner" id="resendOtpSpinner" style="display: none;"></i>
+                </button>
+            </div>
+
+            <!-- Help text -->
+            <div class="otp-help">
+                <p class="help-text">
+                    Didn't receive the code? Check your spam folder or wait for the timer to resend
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include global.js first for theme and notifications -->
+<script src="../GlobalUse/global.js"></script>
+<script src="signUp.js"></script>
+</body>
+</html>

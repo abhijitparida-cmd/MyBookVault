@@ -1,0 +1,47 @@
+package com.MybookVault.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@Entity
+@Table(name = "profile_pictures")
+public class ProfilePic {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Lob
+    @Column(name = "image", nullable = false, columnDefinition = "MEDIUMBLOB")
+    private byte[] image;
+
+    @Column(name = "content_type", nullable = false)
+    private String contentType;
+
+    @Column(name = "uploaded_at", nullable = false)
+    private LocalDateTime uploadedAt;
+
+    // ✅ One-to-One mapping with unique FK
+    @OneToOne
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
+
+    @PrePersist
+    public void prePersist() {
+        if (this.uploadedAt == null) {
+            this.uploadedAt = LocalDateTime.now();
+        }
+    }
+
+    @PreUpdate
+    public void preUpdate() {
+        this.uploadedAt = LocalDateTime.now();
+    }
+}
