@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -32,6 +33,10 @@ public class UserService {
 
     public boolean verifyUserEmail(String email) {
         return userRepository.findByEmail(email).isEmpty();
+    }
+
+    public boolean verifyUserEmailForPasswordReset(String email) {
+        return userRepository.findByEmail(email).isPresent();
     }
 
     // ============================= SEND OTP & VERIFY OTP ================================
@@ -99,6 +104,16 @@ public class UserService {
             return true;
         }
         return false;
+    }
+
+    // ============================== FIND BY USERNAME ====================================
+
+    public List<UserDto> findByUsername(String username) {
+        return userRepository.findByUsername(username)
+                .map(user -> List.of(UserDto.builder()
+                                .username(user.getUsername()).email(user.getEmail())
+                                .build()))
+                .orElse(List.of());
     }
 
     // =================================== SIGN IN ========================================

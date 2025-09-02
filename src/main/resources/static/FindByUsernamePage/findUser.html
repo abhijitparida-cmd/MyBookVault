@@ -1,9 +1,222 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title></title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find by Username - Password Recovery</title>
+    <link rel="stylesheet" href="findUser.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 </head>
 <body>
-<p> Hello world !</p>
+<!-- Theme Toggle -->
+<div class="theme-toggle" >
+    <button id="themeToggle" class="theme-btn" tabindex="0" aria-label="Toggle theme" >
+        <span class="theme-icon">🌙</span>
+    </button>
+</div>
+
+<!-- Main Container -->
+<div class="main-container">
+    <div class="form-container">
+        <div class="form-content">
+            <!-- Header -->
+            <div class="header">
+                <div class="header-icon">
+                    <i data-lucide="user"></i>
+                </div>
+                <h1>Find by Username</h1>
+                <p class="header-subtitle">Enter username to find your account</p>
+            </div>
+
+            <!-- Search Form -->
+            <div class="search-form">
+                <div class="input-wrapper">
+                    <i data-lucide="search" class="input-icon"></i>
+                    <input
+                            type="text"
+                            id="usernameInput"
+                            placeholder="Enter username"
+                            class="form-input"
+                            autocomplete="username"
+                    >
+                </div>
+
+                <button id="findUserBtn" class="btn btn-primary btn-full">
+                        <span class="btn-content">
+                            <i data-lucide="search" class="btn-icon"></i>
+                            <span class="btn-text">Find User</span>
+                        </span>
+                    <div class="spinner" id="searchSpinner">
+                        <div class="spinner-icon"></div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Search Results -->
+            <div id="searchResults" class="search-results" style="display: none;">
+                <h3 class="results-title">Found Users:</h3>
+                <div id="usersList" class="users-list">
+                    <!-- Dynamic user cards will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- OTP Verification Modal -->
+<div class="modal-overlay" id="otpModal">
+    <div class="modal modal-otp">
+        <div class="modal-header">
+            <div class="modal-icon">
+                <i data-lucide="shield-check"></i>
+            </div>
+            <h2>Verify OTP</h2>
+            <p class="modal-subtitle">We've sent a 6-digit code to your email</p>
+            <p class="email-display" id="emailDisplay"></p>
+        </div>
+        <div class="modal-body">
+            <div class="otp-input-container">
+                <input
+                        type="text"
+                        id="otpInput"
+                        placeholder="000000"
+                        class="otp-input"
+                        maxlength="6"
+                        autocomplete="one-time-code"
+                        inputmode="numeric"
+                >
+            </div>
+
+            <div class="modal-timer" id="modalTimer" style="display: none;">
+                <div class="timer-display">
+                    <i data-lucide="clock"></i>
+                    <span>Code expires in <span id="modalTimerDisplay">01:00</span></span>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="verifyOtpBtn" class="btn btn-primary btn-full" disabled>
+                    <span class="btn-text">Verify OTP</span>
+                    <div class="spinner" id="verifyOtpSpinner">
+                        <div class="spinner-icon"></div>
+                    </div>
+                </button>
+
+                <button type="button" id="modalResendBtn" class="btn btn-ghost" style="display: none;">
+                        <span class="btn-text">
+                            <i data-lucide="refresh-cw" class="resend-icon"></i>
+                            <span>Resend Code</span>
+                        </span>
+                    <div class="spinner" id="modalResendSpinner">
+                        <div class="spinner-icon"></div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Password Reset Modal -->
+<div class="modal-overlay" id="passwordModal">
+    <div class="modal modal-password">
+        <div class="modal-header">
+            <div class="modal-icon">
+                <i data-lucide="key"></i>
+            </div>
+            <h2>Create New Password</h2>
+            <p class="modal-subtitle">Choose a strong password for your account</p>
+        </div>
+        <div class="modal-body">
+            <div class="input-group">
+                <label class="input-label">New Password</label>
+                <div class="input-wrapper">
+                    <i data-lucide="lock" class="input-icon"></i>
+                    <input
+                            type="password"
+                            id="newPasswordInput"
+                            placeholder="Enter new password"
+                            class="form-input"
+                            autocomplete="new-password"
+                    >
+                    <button type="button" class="password-toggle" id="toggleNewPassword">
+                        <i data-lucide="eye" class="eye-icon"></i>
+                        <i data-lucide="eye-off" class="eye-off-icon" style="display: none;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="password-strength" id="passwordStrength" style="display: none;">
+                <div class="strength-header">
+                    <span class="strength-title">Password Strength</span>
+                    <span class="strength-label" id="strengthLabel">Very Weak</span>
+                </div>
+                <div class="strength-bar">
+                    <div class="strength-fill" id="strengthFill"></div>
+                </div>
+                <div class="strength-requirements">
+                    <div class="requirement" id="req-length">
+                        <i data-lucide="x" class="req-icon"></i>
+                        <span>At least 8 characters</span>
+                    </div>
+                    <div class="requirement" id="req-uppercase">
+                        <i data-lucide="x" class="req-icon"></i>
+                        <span>One uppercase letter</span>
+                    </div>
+                    <div class="requirement" id="req-lowercase">
+                        <i data-lucide="x" class="req-icon"></i>
+                        <span>One lowercase letter</span>
+                    </div>
+                    <div class="requirement" id="req-number">
+                        <i data-lucide="x" class="req-icon"></i>
+                        <span>One number</span>
+                    </div>
+                    <div class="requirement" id="req-special">
+                        <i data-lucide="x" class="req-icon"></i>
+                        <span>One special character</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label class="input-label">Confirm Password</label>
+                <div class="input-wrapper">
+                    <i data-lucide="lock" class="input-icon"></i>
+                    <input
+                            type="password"
+                            id="confirmPasswordInput"
+                            placeholder="Confirm new password"
+                            class="form-input"
+                            autocomplete="new-password"
+                    >
+                    <button type="button" class="password-toggle" id="toggleConfirmPassword">
+                        <i data-lucide="eye" class="eye-icon"></i>
+                        <i data-lucide="eye-off" class="eye-off-icon" style="display: none;"></i>
+                    </button>
+                </div>
+                <div class="password-match" id="passwordMatch" style="display: none;"></div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="resetPasswordBtn" class="btn btn-primary btn-full" disabled>
+                    <span class="btn-text">Reset Password</span>
+                    <div class="spinner" id="resetPasswordSpinner">
+                        <div class="spinner-icon"></div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="../GlobalUse/global.js"></script>
+<script src="findUser.js"></script>
+<script>
+    // Initialize Lucide icons after DOM is loaded
+    document.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons();
+    });
+</script>
 </body>
 </html>

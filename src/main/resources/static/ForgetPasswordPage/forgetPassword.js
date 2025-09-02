@@ -221,7 +221,7 @@ class ForgotPasswordManager {
 
         try {
             // API call to send OTP
-            const response = await fetch('http://localhost:8080/api/v1/user/send-email-otp', {
+            const response = await fetch('http://localhost:8080/api/v1/user/send-email-otp/password-reset', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -326,7 +326,7 @@ class ForgotPasswordManager {
                 },
                 body: JSON.stringify({
                     email: this.state.email,
-                    password: this.state.password
+                    password: this.state.newPassword
                 })
             });
 
