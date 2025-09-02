@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -122,8 +123,54 @@ public class UserController {
         }
     }
 
+    // ================================ FIND BY EMAIL =====================================
 
-    // =============================== FORGET PASSWORD ====================================
+    @PostMapping("/send-email-otp/password-reset")
+    public ResponseEntity<?> sendEmailOtpForPasswordReset(@RequestBody Map<String, String> request) {
+        String email = request.get("email");
+
+        if (userService.verifyUserEmailForPasswordReset(email)) {
+            userService.sendOtpToEmail(email);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "OTP sent to email."
+            ));
+        } else {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "success", false,
+                    "message", "Email not exists."
+            ));
+        }
+    }
+
+    // ============================== FIND BY USERNAME ====================================
+
+    @PostMapping("/findUser")
+    public ResponseEntity<?> findUser(@RequestBody Map<String, String> request) {
+        String username = request.get("username");
+
+        if (username == null || username.trim().isEmpty()) {
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of("message", "Username must not be empty"));
+        }
+
+        List<UserDto> matchedUsers = userService.findByUsername(username.trim());
+
+        if (matchedUsers.isEmpty()) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "No users found with that username"));
+        }
+
+        if (matchedUsers.size() == 1) {
+            return ResponseEntity.ok(Map.of("user", matchedUsers.get(0)));
+        }
+
+        return ResponseEntity.ok(Map.of("users", matchedUsers));
+    }
+
+    // ================================ RESET PASSWORD ====================================
 
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> request) {
