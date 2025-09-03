@@ -37,8 +37,37 @@ class SignUpApp {
         this.setupValidation();
     }
 
+    applyTheme() {
+        const body = document.body;
+        const themeIcon = document.getElementById('themeIcon');
+
+        if (this.theme === 'dark') {
+            body.classList.add('dark');
+            themeIcon.className = 'fas fa-sun';
+        } else {
+            body.classList.remove('dark');
+            themeIcon.className = 'fas fa-moon';
+        }
+
+        // Dispatch custom event for theme change (compatibility with existing system)
+        window.dispatchEvent(new CustomEvent('themeChange', { detail: this.theme }));
+    }
+
+    toggleTheme() {
+        this.theme = this.theme === 'light' ? 'dark' : 'light';
+        this.applyTheme();
+        // Use GlobalUtils notification instead
+        if (window.GlobalUtils) {
+            window.GlobalUtils.showNotification(`Theme switched to ${this.theme} mode`);
+        }
+    }
+
     // Event Listeners Setup
     setupEventListeners() {
+        // Theme toggle
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            this.toggleTheme();
+        });
         // Password visibility toggles
         document.getElementById('passwordToggle').addEventListener('click', () => {
             this.togglePasswordVisibility('password');
@@ -81,7 +110,21 @@ class SignUpApp {
                 window.location.href = '../HomePage/index.html';
             }, 1000);
         });
+        // Listen for theme changes from external sources (your existing GlobalUtils)
+        window.addEventListener('themeChange', (event) => {
+            if (event.detail !== this.theme) {
+                this.theme = event.detail;
+                this.applyTheme();
+            }
+        });
 
+        // Listen for system theme changes
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+            if (!localStorage.getItem('theme')) {
+                this.theme = e.matches ? 'dark' : 'light';
+                this.applyTheme();
+            }
+        });
         // OTP Modal events
         document.getElementById('closeOtpModal').addEventListener('click', () => {
             this.closeOTPModal();

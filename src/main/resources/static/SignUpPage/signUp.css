@@ -163,10 +163,10 @@ body {
   min-height: 700px;
 }
 
-.card-grid:hover {
+/* .card-grid:hover {
   box-shadow: 0 35px 70px var(--shadow);
   transform: translateY(-2px);
-}
+} */
 
 @media (min-width: 1024px) {
   .card-grid {
@@ -1321,9 +1321,9 @@ body {
 }
 
 /* Enhanced Card Interactions */
-.signup-card:hover .illustration-side {
+/* .signup-card:hover .illustration-side {
   transform: scale(1.01);
-}
+} */
 
 /* Smooth transitions for all interactive elements */
 button, input, select, label, .input-wrapper, .decorative-element {
