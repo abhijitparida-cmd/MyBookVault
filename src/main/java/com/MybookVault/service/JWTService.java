@@ -2,6 +2,7 @@ package com.MybookVault.service;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -28,20 +29,37 @@ public class JWTService {
         algorithm = Algorithm.HMAC256(algorithmKey);
     }
 
+    // ------------------- Generate Token -------------------
     public String generateToken(String username) {
         return JWT.create()
                 .withClaim("name", username)
-                .withExpiresAt(new Date(System.currentTimeMillis()+expiryTime))
+                .withExpiresAt(new Date(System.currentTimeMillis() + expiryTime))
                 .withIssuer(issuer)
                 .sign(algorithm);
     }
 
-    public String getUsername(String token) {
+    // ------------------ Extract Username -------------------
+    public String extractUsername(String token) {
         return JWT.require(algorithm)
                 .withIssuer(issuer)
                 .build()
                 .verify(token)
                 .getClaim("name")
                 .asString();
+    }
+
+    // ------------------- Validate Token --------------------
+    public boolean validateToken(String token) {
+        try {
+            JWT.require(algorithm)
+                    .withIssuer(issuer)
+                    .build()
+                    .verify(token);
+            return true;
+
+        } catch (JWTVerificationException e) {
+            // invalid / expired / tampered
+            return false;
+        }
     }
 }

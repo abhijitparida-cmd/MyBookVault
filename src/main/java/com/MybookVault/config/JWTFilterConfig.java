@@ -37,7 +37,7 @@ public class JWTFilterConfig extends OncePerRequestFilter {
 
         String token = request.getHeader("Authorization");
         if (token != null && token.startsWith("Bearer ")) {
-            String username = jwtService.getUsername(token.substring(7));
+            String username = jwtService.extractUsername(token.substring(7));
             Optional<User> opUsername = userRepository.findByUsername(username);
             if (opUsername.isPresent()) {
                 User appUser = opUsername.get();
