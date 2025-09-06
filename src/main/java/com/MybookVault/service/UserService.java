@@ -17,13 +17,16 @@ import java.util.Optional;
 @Service
 public class UserService {
 
+    private final ProfilePicService profilePicService;
     private final UserRepository userRepository;
     private final OTPService otpService;
     private final JWTService jwtService;
 
-    public UserService(UserRepository userRepository,
+    public UserService(ProfilePicService profilePicService,
+                       UserRepository userRepository,
                        OTPService otpService,
                        JWTService jwtService) {
+        this.profilePicService = profilePicService;
         this.userRepository = userRepository;
         this.otpService = otpService;
         this.jwtService = jwtService;
@@ -67,6 +70,10 @@ public class UserService {
         try {
             User user = convertDtoToEntity(signUpRequest);
             userRepository.save(user);
+
+            // Generate default image for user
+            profilePicService.createProfilePicForUser(user);
+
             return true;
 
         } catch (Exception e) {
@@ -171,6 +178,7 @@ public class UserService {
         convertFormat.setMobile(createdNewUser.getMobile());
         convertFormat.setUsername(createdNewUser.getUsername());
         convertFormat.setRole(createdNewUser.getRole());
+        convertFormat.setCreatedAt(convertFormat.getCreatedAt());
         return convertFormat;
     }
 
@@ -195,5 +203,11 @@ public class UserService {
         LocalDateTime now = LocalDateTime.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy, HH:mm");
         return now.format(formatter);
+    }
+
+    // =============================== GET USER DETAILS ===================================
+
+    public UserDto getUserByUsername(String username) {
+        return convertEntityToDto(userRepository.findByUsername(username).get());
     }
 }
