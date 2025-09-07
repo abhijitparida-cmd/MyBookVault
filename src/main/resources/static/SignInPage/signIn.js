@@ -346,15 +346,13 @@ class SignInApp {
 
                 // Store token if provided
                 if (response.token) {
-//                    localStorage.setItem('authToken', response.token);
                     sessionStorage.setItem('userToken', response.token);
 
                 }
 
                 // Store user data if provided
-                if (response.user) {
-//                    localStorage.setItem('userData', JSON.stringify(response.user));
-                    sessionStorage.setItem('userData', JSON.stringify(response.user));
+                if (response.userDto) {
+                    sessionStorage.setItem('userData', JSON.stringify(response.userDto));
                 }
 
                 // Redirect after successful login
@@ -363,7 +361,7 @@ class SignInApp {
                         window.GlobalUtils.showNotification('Redirecting to dashboard...');
                     }
                     // Redirect to homepage or dashboard
-                    window.location.href = '../Dashboard/dashboard.html';
+                    window.location.href = '../DashboardPage/dashboard.html';
                 }, 1500);
             } else {
                 if (window.GlobalUtils) {

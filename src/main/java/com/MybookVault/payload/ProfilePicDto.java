@@ -20,4 +20,6 @@ public class ProfilePicDto {
     private String contentType;
 
     private LocalDateTime uploadedAt;
+
+    private Boolean isDeleted;
 }
