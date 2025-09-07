@@ -363,7 +363,7 @@ class SignInApp {
                         window.GlobalUtils.showNotification('Redirecting to dashboard...');
                     }
                     // Redirect to homepage or dashboard
-                    window.location.href = '../Dashboard/dashboard.html';
+                    window.location.href = '../DashboardPage/dashboard.html';
                 }, 1500);
             } else {
                 if (window.GlobalUtils) {

@@ -28,6 +28,9 @@ public class ProfilePic {
     @Column(name = "uploaded_at", nullable = false)
     private LocalDateTime uploadedAt;
 
+    @Column(name = "isDeleted")
+    private Boolean isDeleted;
+
     // ✅ One-to-One mapping with unique FK
     @OneToOne
     @JoinColumn(name = "user_id", nullable = false, unique = true)

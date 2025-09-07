@@ -42,7 +42,7 @@ public class UserService {
         return userRepository.findByEmail(email).isPresent();
     }
 
-    // ============================= SEND OTP & VERIFY OTP ================================
+    // ========================== SEND EMAIL OTP & VERIFY OTP =============================
 
     public void sendOtpToEmail(String email) {
         otpService.sendOtpForEmail(email);
@@ -127,7 +127,7 @@ public class UserService {
 
     public LoginResponse loginUser(String username, String password) {
 
-        var user = userRepository.findByUsername(username)
+        User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new InvalidCredentialsException("User not found"));
 
         // Check for soft deleted
@@ -178,7 +178,8 @@ public class UserService {
         convertFormat.setMobile(createdNewUser.getMobile());
         convertFormat.setUsername(createdNewUser.getUsername());
         convertFormat.setRole(createdNewUser.getRole());
-        convertFormat.setCreatedAt(convertFormat.getCreatedAt());
+        convertFormat.setGender(createdNewUser.getGender());
+        convertFormat.setCreatedAt(createdNewUser.getCreatedAt());
         return convertFormat;
     }
 
