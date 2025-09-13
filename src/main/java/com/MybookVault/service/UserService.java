@@ -143,7 +143,7 @@ public class UserService {
             throw new InvalidCredentialsException("Invalid password! Please try again.");
         }
 
-        String generatedToken = jwtService.generateToken(username);
+        String generatedToken = jwtService.generateToken(username, user.getRole());
 
         return LoginResponse.builder()
                 .success(true)
@@ -164,7 +164,13 @@ public class UserService {
         user.setUsername(signUpRequest.getUsername());
         user.setGender(signUpRequest.getGender());
         user.setPassword(encryptPassword(signUpRequest.getPassword()));
+        user.setDeleted(false);
         user.setRole("USER");
+        if(signUpRequest.getDateOfBirth() != null) {
+            user.setDateOfBirth(signUpRequest.getDateOfBirth());
+        } else {
+            user.setDateOfBirth(null);
+        }
         return user;
     }
 
@@ -177,6 +183,7 @@ public class UserService {
         convertFormat.setEmail(createdNewUser.getEmail());
         convertFormat.setMobile(createdNewUser.getMobile());
         convertFormat.setUsername(createdNewUser.getUsername());
+        convertFormat.setDateOfBirth(createdNewUser.getDateOfBirth());
         convertFormat.setRole(createdNewUser.getRole());
         convertFormat.setGender(createdNewUser.getGender());
         convertFormat.setCreatedAt(createdNewUser.getCreatedAt());

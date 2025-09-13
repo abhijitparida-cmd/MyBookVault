@@ -1,5 +1,6 @@
 package com.MybookVault.controller;
 
+import com.MybookVault.payload.StatsDto;
 import com.MybookVault.service.StatsService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +19,9 @@ public class StatsController {
         this.statsService = statsService;
     }
 
-    @GetMapping
+    // =================================== GET STATS ======================================
+
+    @GetMapping("/get-value")
     public ResponseEntity<?> getStats() {
         return new ResponseEntity<>(statsService.getStatsAllData(), HttpStatus.OK);
     }

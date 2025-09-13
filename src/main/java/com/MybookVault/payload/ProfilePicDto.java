@@ -13,8 +13,6 @@ import java.time.LocalDateTime;
 @Builder
 public class ProfilePicDto {
 
-    private UserDto userDto;
-
     private String base64Image;
 
     private String contentType;
@@ -22,4 +20,6 @@ public class ProfilePicDto {
     private LocalDateTime uploadedAt;
 
     private Boolean isDeleted;
+
+    private UserDto userDto;
 }

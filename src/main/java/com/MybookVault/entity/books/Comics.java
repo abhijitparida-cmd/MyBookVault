@@ -29,8 +29,11 @@ public class Comics {
     @Column(name = "price", nullable = false)
     private double price;
 
-    @Column(name = "rating", nullable = false)
+    @Column(name = "rating")
     private double rating;
+
+    @Column(name = "isRemoved")
+    private boolean isRemoved;
 
     @Lob
     @Column(nullable = false, columnDefinition = "MEDIUMBLOB")

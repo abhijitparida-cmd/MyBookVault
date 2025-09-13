@@ -56,10 +56,12 @@ public class ProfilePicService {
 
             FontMetrics fm = g2d.getFontMetrics();
             int textWidth = fm.stringWidth(initials);
-            int textHeight = fm.getAscent();
 
+            // Center horizontally
             int x = (size - textWidth) / 2;
-            int y = (size + textHeight) / 2 - 15;
+
+            // Center vertically
+            int y = (size - fm.getHeight()) / 2 + fm.getAscent();
 
             g2d.drawString(initials, x, y);
             g2d.dispose();
@@ -121,7 +123,7 @@ public class ProfilePicService {
             }
 
             // Step 3: Fallback to default profile image
-            ClassPathResource defaultImage = new ClassPathResource("assets/default-profile.jpg");
+            ClassPathResource defaultImage = new ClassPathResource("../assets/default-profile.jpg");
             byte[] defaultBytes = defaultImage.getInputStream().readAllBytes();
 
             return ResponseEntity.ok()

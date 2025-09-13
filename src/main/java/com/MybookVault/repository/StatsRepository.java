@@ -7,5 +7,4 @@ import java.util.Optional;
 
 public interface StatsRepository extends JpaRepository<Stats, Long> {
 
-    Optional<Stats> findById (int value);
 }

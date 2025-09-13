@@ -34,6 +34,9 @@ public class User {
     @Column(name = "mobile", nullable = false, length = 10, unique = true)
     private String mobile;
 
+    @Column(name = "date_of_birth")
+    private String dateOfBirth;
+
     @Column(name = "gender", nullable = false)
     private String gender;
 
@@ -53,7 +56,10 @@ public class User {
     private LocalDateTime updatedAt;
 
     @Column(name = "isDeleted")
-    private boolean isDeleted = false;
+    private boolean isDeleted;
+
+//    @Column(name = "isActive")
+//    private boolean isActive;
 
     @PrePersist
     public void prePersist() {
@@ -64,7 +70,7 @@ public class User {
 
     @PreUpdate
     public void preUpdate() {
-        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
     }
 
     // ✅ One-to-One mapping
@@ -83,7 +89,7 @@ public class User {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
-    private List<NonFiction> nonFictions;
+    private List<Poetry> nonFictions;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
@@ -120,4 +126,8 @@ public class User {
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
     private List<SelfHelp> selfHelps;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<Favorite> favorites;
 }

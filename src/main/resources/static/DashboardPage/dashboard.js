@@ -9,6 +9,8 @@ class DashboardManager {
         this.userName = '';
         this.userTenure = '';
         this.profilePicUrl = '';
+        this.searchTimeout = null;
+        this.isSearching = false;
 
         this.init();
     }
@@ -23,6 +25,12 @@ class DashboardManager {
 
             // Setup event listeners
             this.setupEventListeners();
+
+            // Setup search functionality
+            this.setupSearch();
+
+            // Update breadcrumb for dashboard
+            this.updateBreadcrumb();
 
             // Load categories
             await this.loadCategories();
@@ -66,6 +74,10 @@ class DashboardManager {
 
             this.userData = JSON.parse(userDataString);
 
+            // Store in sessionStorage for backward compatibility
+            sessionStorage.setItem('currentUser', JSON.stringify(this.userData));
+
+
             // Set user name and tenure
             this.userName = `${this.userData.firstName} ${this.userData.lastName}`;
             this.userTenure = `Member since ${new Date(this.userData.createdAt || Date.now()).getFullYear()}`;
@@ -99,19 +111,28 @@ class DashboardManager {
 
             if (response.ok) {
                 const blob = await response.blob();
-                this.profilePicUrl = URL.createObjectURL(blob);
 
-                // Update avatar image
+                // Convert blob → Base64
+                const base64data = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+
+                // Save to sessionStorage
+                sessionStorage.setItem('profilePic', base64data);
+                this.profilePicUrl = base64data;
+
+                // Update avatar
                 const avatarImg = document.getElementById('user-avatar');
                 if (avatarImg) {
                     avatarImg.src = this.profilePicUrl;
                     avatarImg.onerror = () => {
-                        // Fallback to default avatar if profile pic fails to load
                         avatarImg.src = this.getDefaultAvatar();
                     };
                 }
             } else {
-                // Use default avatar
                 this.setDefaultAvatar();
             }
         } catch (error) {
@@ -184,6 +205,241 @@ class DashboardManager {
         this.setupModalEvents();
     }
 
+    setupSearch() {
+        const searchInput = document.getElementById('search-input');
+        const searchClear = document.getElementById('search-clear');
+        const searchDropdown = document.getElementById('search-dropdown');
+        const searchContainer = document.querySelector('.search-container');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.trim();
+
+                // Show/hide clear button
+                if (searchClear) {
+                    if (query) {
+                        searchClear.classList.remove('hidden');
+                    } else {
+                        searchClear.classList.add('hidden');
+                        this.hideSearchResults();
+                    }
+                }
+
+                // Debounced search
+                if (this.searchTimeout) {
+                    clearTimeout(this.searchTimeout);
+                }
+
+                if (query.length >= 2) {
+                    this.searchTimeout = setTimeout(() => {
+                        this.performSearch(query);
+                    }, 300);
+                } else if (query.length === 0) {
+                    this.hideSearchResults();
+                }
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    this.hideSearchResults();
+                    searchInput.blur();
+                }
+            });
+        }
+
+        if (searchClear) {
+            searchClear.addEventListener('click', () => {
+                searchInput.value = '';
+                searchClear.classList.add('hidden');
+                this.hideSearchResults();
+                searchInput.focus();
+            });
+        }
+
+        // Click outside search container to close dropdown
+        document.addEventListener('click', (e) => {
+            if (searchContainer && !searchContainer.contains(e.target)) {
+                this.hideSearchResults();
+            }
+        });
+    }
+
+    async performSearch(query) {
+        if (this.isSearching) return;
+
+        this.isSearching = true;
+        this.showSearchLoading();
+
+        try {
+            const token = sessionStorage.getItem('userToken');
+            if (!token) {
+                throw new Error('No authentication token');
+            }
+
+            const response = await fetch(`http://localhost:8080/api/v1/search/all-search?query=${encodeURIComponent(query)}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const searchData = await response.json();
+            console.log('Search results:', searchData);
+
+            this.displaySearchResults(searchData, query);
+
+        } catch (error) {
+            console.error('Search error:', error);
+            this.showSearchError('Failed to search books');
+        } finally {
+            this.isSearching = false;
+        }
+    }
+
+    showSearchLoading() {
+        const searchDropdown = document.getElementById('search-dropdown');
+        const searchDropdownContent = document.getElementById('search-dropdown-content');
+
+        if (searchDropdown && searchDropdownContent) {
+            searchDropdownContent.innerHTML = `
+                <div class="search-loading">
+                    <div class="search-loading-spinner"></div>
+                    <span>Searching books...</span>
+                </div>
+            `;
+            searchDropdown.classList.remove('hidden');
+        }
+    }
+
+    displaySearchResults(results, query) {
+        const searchDropdown = document.getElementById('search-dropdown');
+        const searchDropdownContent = document.getElementById('search-dropdown-content');
+
+        if (!searchDropdown || !searchDropdownContent) return;
+
+        if (!results || results.length === 0) {
+            searchDropdownContent.innerHTML = `
+                <div class="search-no-results">
+                    <p>No books found matching "${query}"</p>
+                    <p>Try different keywords or check spelling</p>
+                </div>
+            `;
+        } else {
+            const headerHtml = `
+                <div class="search-dropdown-header">
+                    ${results.length} result${results.length !== 1 ? 's' : ''} for "${query}"
+                </div>
+            `;
+
+            const resultsHtml = results.map(book => {
+                const imageHtml = book.image
+                    ? `<img src="data:image/jpeg;base64,${book.image}" alt="${book.bookName || 'Book cover'}" class="search-result-image" onerror="this.outerHTML='<div class=\\"search-result-fallback\\">📚</div>'">`
+                    : `<div class="search-result-fallback">📚</div>`;
+
+                return `
+                    <div class="search-result-item" data-book-id="${book.id || ''}" data-book-title="${book.bookName || ''}">
+                        ${imageHtml}
+                        <div class="search-result-info">
+                            <div class="search-result-title" data-book-id="${book.id || ''}" data-book-title="${book.bookName || ''}">${book.bookName || 'Unknown Title'}</div>
+                            <div class="search-result-author">${book.author || 'unknown author'}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            searchDropdownContent.innerHTML = headerHtml + resultsHtml;
+
+            // Add click listeners to book titles only
+            searchDropdownContent.querySelectorAll('.search-result-title').forEach(title => {
+                title.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Prevent event bubbling
+                    const bookTitle = title.dataset.bookTitle;
+                    const bookId = title.dataset.bookId;
+
+                    if (window.GlobalUtils && window.GlobalUtils.showNotification) {
+                        window.GlobalUtils.showNotification(`Opening ${bookTitle}`);
+                    }
+
+                    // Store book data for navigation
+                    sessionStorage.setItem('selectedBook', JSON.stringify({
+                        id: bookId,
+                        title: bookTitle
+                    }));
+
+                    // Here you would navigate to book details page
+                    console.log('Opening book:', { id: bookId, title: bookTitle });
+                    // window.location.href = `../BookDetailsPage/bookDetails.html?id=${bookId}`;
+
+                    this.hideSearchResults();
+                });
+            });
+        }
+
+        searchDropdown.classList.remove('hidden');
+    }
+
+    showSearchError(message) {
+        const searchDropdown = document.getElementById('search-dropdown');
+        const searchDropdownContent = document.getElementById('search-dropdown-content');
+
+        if (searchDropdown && searchDropdownContent) {
+            searchDropdownContent.innerHTML = `
+                <div class="search-no-results">
+                    <p>${message}</p>
+                    <p>Please try again later</p>
+                </div>
+            `;
+            searchDropdown.classList.remove('hidden');
+        }
+    }
+
+    hideSearchResults() {
+        const searchDropdown = document.getElementById('search-dropdown');
+        if (searchDropdown) {
+            searchDropdown.classList.add('hidden');
+        }
+    }
+
+    getDefaultBookImage() {
+        return `data:image/svg+xml;base64,${btoa(`
+            <svg width="40" height="48" xmlns="http://www.w3.org/2000/svg">
+                <rect width="40" height="48" fill="#f3f4f6" stroke="#e5e7eb" stroke-width="1" rx="3"/>
+                <rect x="6" y="8" width="28" height="1.5" fill="#d1d5db" rx="0.5"/>
+                <rect x="6" y="12" width="20" height="1.5" fill="#d1d5db" rx="0.5"/>
+                <rect x="6" y="16" width="24" height="1.5" fill="#d1d5db" rx="0.5"/>
+                <text x="20" y="32" font-family="Arial" font-size="8" fill="#9ca3af" text-anchor="middle">📚</text>
+            </svg>
+        `)}`;
+    }
+
+    updateBreadcrumb() {
+        // For dashboard page, breadcrumb should show: Home Dashboard > Categories
+        // Categories is active (current page)
+        const breadcrumb = document.querySelector('.breadcrumb');
+        if (breadcrumb) {
+            breadcrumb.innerHTML = `
+                <div class="breadcrumb-item">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                        <polyline points="9,22 9,12 15,12 15,22"/>
+                    </svg>
+                    <span>Dashboard</span>
+                </div>
+                <svg class="chevron-right" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9,18 15,12 9,6"/>
+                </svg>
+                <div class="breadcrumb-item active">
+                    <span>Categories</span>
+                </div>
+            `;
+        }
+    }
+
     setupModalEvents() {
         const modal = document.getElementById('logout-modal');
         const modalClose = document.getElementById('modal-close');
@@ -254,232 +510,43 @@ class DashboardManager {
             // Show loading skeletons
             this.showLoadingSkeletons();
 
-            // Base categories data with descriptions and images
-            const baseCategories = [
-                {
-                    id: 1,
-                    name: 'Fiction',
-                    description: 'Immerse yourself in captivating stories and imaginative worlds',
-                    imageUrl: 'https://images.unsplash.com/photo-1706528010331-0f12582db334?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxib29rcyUyMGxpYnJhcnklMjBzdHVkeXxlbnwxfHx8fDE3NTcyMjgwMTN8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 2,
-                    name: 'Science-Fiction',
-                    description: 'Explore futuristic worlds and cutting-edge technology',
-                    imageUrl: 'https://images.unsplash.com/photo-1629237213606-4d894c8af292?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzY2llbmNlJTIwZmljdGlvbiUyMGJvb2tzfGVufDF8fHx8MTc1NzE5OTcxMXww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 3,
-                    name: 'Mystery',
-                    description: 'Unravel mysteries and experience heart-pounding suspense',
-                    imageUrl: 'https://images.unsplash.com/photo-1698954634383-eba274a1b1c7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxteXN0ZXJ5JTIwdGhyaWxsZXIlMjBib29rc3xlbnwxfHx8fDE3NTcxNjYyNjR8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 4,
-                    name: 'Romance',
-                    description: 'Find love stories that will warm your heart',
-                    imageUrl: 'https://images.unsplash.com/photo-1735805819333-19bed84b654e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxyb21hbmNlJTIwbm92ZWxzfGVufDF8fHx8MTc1NzIzMzQzNHww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 5,
-                    name: 'Fantasy',
-                    description: 'Journey through magical realms and epic adventures',
-                    imageUrl: 'https://images.unsplash.com/photo-1677104164770-24e033d20211?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmYW50YXN5JTIwYm9va3MlMjBkcmFnb25zfGVufDF8fHx8MTc1NzIzMzQzN3ww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 6,
-                    name: 'Biography',
-                    description: 'Discover the lives and stories of remarkable people',
-                    imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxiaW9ncmFwaHl8ZW58MXx8fHwxNzU3MTk5NzExfDA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 7,
-                    name: 'History',
-                    description: 'Learn about the past and understand the present',
-                    imageUrl: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoaXN0b3J5fGVufDF8fHx8MTc1NzE5OTcxMXww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 8,
-                    name: 'Self-Help',
-                    description: 'Improve yourself and achieve your goals',
-                    imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzZWxmJTIwaGVscHxlbnwxfHx8fDE3NTcxOTk3MTF8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 9,
-                    name: 'Comics',
-                    description: 'Dive into graphic novels and comic book adventures',
-                    imageUrl: 'https://images.unsplash.com/photo-1749999589464-4810447142bb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21pY3MlMjBncmFwaGljJTIwbm92ZWxzfGVufDF8fHx8MTc1NzIzOTcwNXww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 10,
-                    name: 'Novels',
-                    description: 'Explore classic and contemporary novels',
-                    imageUrl: 'https://images.unsplash.com/photo-1645363167490-0d3337a3f477?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjbGFzc2ljJTIwbm92ZWxzJTIwbGl0ZXJhdHVyZXxlbnwxfHx8fDE3NTcyMzk2Nzh8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 11,
-                    name: 'Non-Fiction',
-                    description: 'Discover real-world knowledge and educational content',
-                    imageUrl: 'https://images.unsplash.com/photo-1732304720656-16007e42315f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxub25maWN0aW9uJTIwZWR1Y2F0aW9uYWwlMjBib29rc3xlbnwxfHx8fDE3NTcyMzk3MTF8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 12,
-                    name: 'Stories',
-                    description: 'Enjoy short stories and anthology collections',
-                    imageUrl: 'https://images.unsplash.com/photo-1631638900554-d7e6216e3568?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzaG9ydCUyMHN0b3JpZXMlMjBib29rc3xlbnwxfHx8fDE3NTcyMzk3MTR8MA&ixlib=rb-4.1.0&q=80&w=1080'
+            // Fetch categories from backend
+            const token = sessionStorage.getItem('userToken');
+            if (!token) throw new Error("No authentication token");
+
+            const response = await fetch("http://localhost:8080/api/v1/category/count-by-categoryName", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
                 }
-            ];
+            });
 
-            // Fetch real book counts from API
-            const bookCounts = await this.fetchBookCounts();
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-            // Combine base categories with real counts
-            this.categories = baseCategories.map(category => ({
-                ...category,
-                count: bookCounts[category.name] || 0
+            const backendCategories = await response.json();
+            console.log("Backend categories:", backendCategories);
+
+            // Map categories using backend Base64 images
+            this.categories = backendCategories.map((cat, index) => ({
+                id: index + 1,
+                name: cat.categoryName,
+                description: cat.description,
+                count: cat.count,
+                imageUrl: cat.base64Image
+                    ? `data:image/jpeg;base64,${cat.base64Image}`
+                    : "../assets/defBookCover.jpg"
             }));
 
             // Render categories
             this.renderCategories();
 
         } catch (error) {
-            console.error('Error loading categories:', error);
-            // Fallback to all categories with zero counts if API fails
-            const fallbackCategories = [
-                {
-                    id: 1,
-                    name: 'Fiction',
-                    description: 'Immerse yourself in captivating stories and imaginative worlds',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1706528010331-0f12582db334?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxib29rcyUyMGxpYnJhcnklMjBzdHVkeXxlbnwxfHx8fDE3NTcyMjgwMTN8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 2,
-                    name: 'Science-Fiction',
-                    description: 'Explore futuristic worlds and cutting-edge technology',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1629237213606-4d894c8af292?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzY2llbmNlJTIwZmljdGlvbiUyMGJvb2tzfGVufDF8fHx8MTc1NzE5OTcxMXww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 3,
-                    name: 'Mystery',
-                    description: 'Unravel mysteries and experience heart-pounding suspense',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1698954634383-eba274a1b1c7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxteXN0ZXJ5JTIwdGhyaWxsZXIlMjBib29rc3xlbnwxfHx8fDE3NTcxNjYyNjR8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 4,
-                    name: 'Romance',
-                    description: 'Find love stories that will warm your heart',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1735805819333-19bed84b654e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxyb21hbmNlJTIwbm92ZWxzfGVufDF8fHx8MTc1NzIzMzQzNHww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 5,
-                    name: 'Fantasy',
-                    description: 'Journey through magical realms and epic adventures',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1677104164770-24e033d20211?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmYW50YXN5JTIwYm9va3MlMjBkcmFnb25zfGVufDF8fHx8MTc1NzIzMzQzN3ww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 6,
-                    name: 'Biography',
-                    description: 'Discover the lives and stories of remarkable people',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxiaW9ncmFwaHl8ZW58MXx8fHwxNzU3MTk5NzExfDA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 7,
-                    name: 'History',
-                    description: 'Learn about the past and understand the present',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoaXN0b3J5fGVufDF8fHx8MTc1NzE5OTcxMXww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 8,
-                    name: 'Self-Help',
-                    description: 'Improve yourself and achieve your goals',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzZWxmJTIwaGVscHxlbnwxfHx8fDE3NTcxOTk3MTF8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 9,
-                    name: 'Comics',
-                    description: 'Dive into graphic novels and comic book adventures',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1749999589464-4810447142bb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21pY3MlMjBncmFwaGljJTIwbm92ZWxzfGVufDF8fHx8MTc1NzIzOTcwNXww&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 10,
-                    name: 'Novels',
-                    description: 'Explore classic and contemporary novels',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1645363167490-0d3337a3f477?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjbGFzc2ljJTIwbm92ZWxzJTIwbGl0ZXJhdHVyZXxlbnwxfHx8fDE3NTcyMzk2Nzh8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 11,
-                    name: 'Non-Fiction',
-                    description: 'Discover real-world knowledge and educational content',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1732304720656-16007e42315f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxub25maWN0aW9uJTIwZWR1Y2F0aW9uYWwlMjBib29rc3xlbnwxfHx8fDE3NTcyMzk3MTF8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                },
-                {
-                    id: 12,
-                    name: 'Stories',
-                    description: 'Enjoy short stories and anthology collections',
-                    count: 0,
-                    imageUrl: 'https://images.unsplash.com/photo-1631638900554-d7e6216e3568?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzaG9ydCUyMHN0b3JpZXMlMjBib29rc3xlbnwxfHx8fDE3NTcyMzk3MTR8MA&ixlib=rb-4.1.0&q=80&w=1080'
-                }
-            ];
-            this.categories = fallbackCategories;
+            console.error("Error loading categories:", error);
+
+            // Fallback: empty list if API fails
+            this.categories = [];
             this.renderCategories();
-        }
-    }
-
-    async fetchBookCounts() {
-        try {
-            const token = sessionStorage.getItem('userToken');
-            if (!token) {
-                throw new Error('No authentication token');
-            }
-
-            const response = await fetch('http://localhost:8080/api/v1/books/count-by-bookName', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const data = await response.json();
-            console.log('Book counts raw response:', data);
-
-            let bookCounts = {};
-
-            // Case 1: API returns an object { "Fiction": 10, "History": 5 }
-            if (data && typeof data === 'object' && !Array.isArray(data)) {
-                bookCounts = data;
-            }
-
-            // Case 2: API returns an array [{ category: "Fiction", count: 10 }, ...]
-            else if (Array.isArray(data)) {
-                data.forEach(item => {
-                    if (item.categoryName && typeof item.count === 'number') {
-                        bookCounts[item.categoryName] = item.count;
-                    }
-                });
-            }
-
-            console.log('Processed book counts:', bookCounts);
-            return bookCounts;
-
-        } catch (error) {
-            console.error('Error fetching book counts:', error);
-            return {}; // fallback so categories show 0
         }
     }
 
@@ -557,10 +624,10 @@ class DashboardManager {
 
     handleCategoryClick(category) {
         if (window.GlobalUtils && window.GlobalUtils.showNotification) {
-            window.GlobalUtils.showNotification(`Opening ${category.name} - ${category.count} books available`);
+            window.GlobalUtils.showNotification(`Opening ${category.name}`);
         }
 
-        // Add visual feedback
+        // Visual feedback
         const cards = document.querySelectorAll('.category-card');
         cards.forEach(card => {
             if (card.querySelector('.category-name').textContent === category.name) {
@@ -570,9 +637,9 @@ class DashboardManager {
                 }, 150);
             }
         });
-
-        // Here you would typically navigate to the category page
-        console.log(`Navigating to category: ${category.name}`);
+        setTimeout(() => {
+            window.navigateToCategory(category.name);
+        }, 200);
     }
 
     hideLoadingScreen() {
@@ -615,6 +682,34 @@ class DashboardManager {
         }, 3000);
     }
 }
+
+// Function to create breadcrumb for category pages
+window.createCategoryBreadcrumb = function(categoryName) {
+    const breadcrumb = document.querySelector('.breadcrumb');
+    if (breadcrumb) {
+        breadcrumb.innerHTML = `
+            <div class="breadcrumb-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                    <polyline points="9,22 9,12 15,12 15,22"/>
+                </svg>
+                <span>Dashboard</span>
+            </div>
+            <svg class="chevron-right" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9,18 15,12 9,6"/>
+            </svg>
+            <div class="breadcrumb-item clickable" onclick="window.location.href='../DashboardPage/dashboard.html'">
+                <span>Categories</span>
+            </div>
+            <svg class="chevron-right" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9,18 15,12 9,6"/>
+            </svg>
+            <div class="breadcrumb-item active">
+                <span>${categoryName}</span>
+            </div>
+        `;
+    }
+};
 
 // Initialize dashboard when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
