@@ -18,11 +18,11 @@ public class Stats {
     private Long id;
 
     @Column(name = "books_available", nullable = false)
-    private String booksAvailable;
+    private Long booksAvailable;
 
     @Column(name = "active_readers", nullable = false)
-    private String activeReaders;
+    private Long activeReaders;
 
     @Column(name = "average_rating", nullable = false)
-    private double averageRating;
+    private Double averageRating;
 }

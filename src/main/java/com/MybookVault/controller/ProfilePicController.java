@@ -20,7 +20,7 @@ public class ProfilePicController {
 
     // ================================ GET PROFILE PIC ===================================
 
-    @GetMapping("/get-profile-pic")
+    @PostMapping("/get-profile-pic")
     public ResponseEntity<?> getProfilePic(@RequestBody Map<String, String> body) {
         try {
             String username = body.get("username");

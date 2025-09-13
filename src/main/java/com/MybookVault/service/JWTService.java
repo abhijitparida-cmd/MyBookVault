@@ -30,9 +30,10 @@ public class JWTService {
     }
 
     // ------------------- Generate Token -------------------
-    public String generateToken(String username) {
+    public String generateToken(String username, String role) {
         return JWT.create()
                 .withClaim("name", username)
+                .withClaim("role", role)
                 .withExpiresAt(new Date(System.currentTimeMillis() + expiryTime))
                 .withIssuer(issuer)
                 .sign(algorithm);

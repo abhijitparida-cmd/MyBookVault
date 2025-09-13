@@ -16,7 +16,7 @@ class BookVault {
     // --- Fetch Stats from API ---
     async fetchStats() {
         try {
-            const response = await fetch("http://localhost:8080/api/v1/stats"); // ✅ Full URL
+            const response = await fetch("http://localhost:8080/api/v1/stats/get-value");
             if (!response.ok) throw new Error("Failed to fetch stats");
 
             const data = await response.json();

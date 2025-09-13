@@ -1,5 +1,4 @@
-// Sidebar JavaScript - BookVault
-
+// Sidebar JavaScript for Dashboard Page- BookVault
 const SidebarManager = {
     isCollapsed: false,
     isMobileOpen: false,
@@ -144,13 +143,6 @@ const SidebarManager = {
         window.dispatchEvent(new CustomEvent('sidebarToggle', {
             detail: { isCollapsed: this.isCollapsed }
         }));
-
-        // Show notification
-//        if (window.GlobalUtils && window.GlobalUtils.showNotification) {
-//            window.GlobalUtils.showNotification(
-//                this.isCollapsed ? 'Sidebar collapsed' : 'Sidebar expanded'
-//            );
-//        }
     },
 
     toggleMobile() {
