@@ -70,53 +70,6 @@ public class BooksService {
         this.categoriesRepository = categoriesRepository;
     }
 
-    // =========================== GET BOOKS BY CATEGORY-WISE =============================
-
-    public List<BooksDto> getBooksByCategory(String categoryName) {
-
-        String normalized = categoryName.trim().toLowerCase().replace("_", " ");
-
-        return switch (normalized) {
-            case "biography" -> biographyRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Biography"))
-                    .collect(Collectors.toList());
-            case "comics" -> comicsRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Comics"))
-                    .collect(Collectors.toList());
-            case "fantasy" -> fantasyRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Fantasy"))
-                    .collect(Collectors.toList());
-            case "fiction" -> fictionRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Fiction"))
-                    .collect(Collectors.toList());
-            case "history" -> historyRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "History"))
-                    .collect(Collectors.toList());
-            case "mystery" -> mysteryRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Mystery"))
-                    .collect(Collectors.toList());
-            case "novels" -> novelsRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Novels"))
-                    .collect(Collectors.toList());
-            case "poetry" -> poetryRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Poetry"))
-                    .collect(Collectors.toList());
-            case "romance" -> romanceRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Romance"))
-                    .collect(Collectors.toList());
-            case "science fiction","sciencefiction" -> scienceFictionRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Science Fiction"))
-                    .collect(Collectors.toList());
-            case "self help","selfhelp" -> selfHelpRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Self Help"))
-                    .collect(Collectors.toList());
-            case "stories" -> storiesRepository.findAll().stream()
-                    .map(book -> mapToDto(book, "Stories"))
-                    .collect(Collectors.toList());
-            default -> new ArrayList<>();
-        };
-    }
-
     // ================================= ADD NEW BOOKS ====================================
 
     public BooksDto addNewBook(String title,
@@ -247,6 +200,53 @@ public class BooksService {
             return buildDto(s.getId(), s.getTitle(), s.getAuthor(), s.getPrice(),
                     s.getRating(), s.getImage(), s.getPdf(), s.getCreatedAt(), "Stories", s.getUser());
         }
+    }
+
+    // =========================== GET BOOKS BY CATEGORY-WISE =============================
+
+    public List<BooksDto> getBooksByCategory(String categoryName) {
+
+        String normalized = categoryName.trim().toLowerCase().replace("_", " ");
+
+        return switch (normalized) {
+            case "biography" -> biographyRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Biography"))
+                    .collect(Collectors.toList());
+            case "comics" -> comicsRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Comics"))
+                    .collect(Collectors.toList());
+            case "fantasy" -> fantasyRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Fantasy"))
+                    .collect(Collectors.toList());
+            case "fiction" -> fictionRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Fiction"))
+                    .collect(Collectors.toList());
+            case "history" -> historyRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "History"))
+                    .collect(Collectors.toList());
+            case "mystery" -> mysteryRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Mystery"))
+                    .collect(Collectors.toList());
+            case "novels" -> novelsRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Novels"))
+                    .collect(Collectors.toList());
+            case "poetry" -> poetryRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Poetry"))
+                    .collect(Collectors.toList());
+            case "romance" -> romanceRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Romance"))
+                    .collect(Collectors.toList());
+            case "science fiction","sciencefiction" -> scienceFictionRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Science Fiction"))
+                    .collect(Collectors.toList());
+            case "self help","selfhelp" -> selfHelpRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Self Help"))
+                    .collect(Collectors.toList());
+            case "stories" -> storiesRepository.findAll().stream()
+                    .map(book -> mapToDto(book, "Stories"))
+                    .collect(Collectors.toList());
+            default -> new ArrayList<>();
+        };
     }
 
     // ============================== CONVERT ENTITY TO DTO ===============================
