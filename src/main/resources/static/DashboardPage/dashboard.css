@@ -434,6 +434,8 @@ p, span, label {
 .search-container {
   max-width: 600px;
   margin: 0 auto;
+  position: relative; /* ensures dropdown positions correctly */
+  z-index: 50;
 }
 
 .search-input-wrapper {
@@ -483,7 +485,7 @@ p, span, label {
 }
 
 .search-clear:hover {
-  background: var(--muted);
+  background: rgba(0,0,0,0.05);
   color: var(--foreground);
 }
 
@@ -500,11 +502,13 @@ p, span, label {
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
   z-index: 50;
   max-height: 400px;
-  overflow: hidden;
+  overflow-y: auto; /* allow scroll */
   animation: searchDropdownSlideDown 200ms ease-out;
 }
 
 .dark .search-dropdown {
+  background: var(--card); /* dark card color */
+  border-color: var(--sidebar-border);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
 }
 
@@ -521,19 +525,21 @@ p, span, label {
 
 .search-dropdown-content {
   padding: 0;
-  max-height: 400px;
-  overflow-y: auto;
 }
 
 .search-dropdown-header {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
-  background: var(--muted/50);
+  background: rgba(248, 249, 250, 0.5); /* light mode */
   font-size: 0.75rem;
   font-weight: var(--font-weight-medium);
   color: var(--muted-foreground);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.dark .search-dropdown-header {
+  background: rgba(255, 255, 255, 0.05); /* dark mode */
 }
 
 .search-result-item {
@@ -551,7 +557,11 @@ p, span, label {
 }
 
 .search-result-item:hover {
-  background: var(--muted/50);
+  background: rgba(248, 249, 250, 0.5); /* light mode hover */
+}
+
+.dark .search-result-item:hover {
+  background: rgba(255, 255, 255, 0.05); /* dark mode hover */
 }
 
 .search-result-image {

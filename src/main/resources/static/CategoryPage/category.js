@@ -18,12 +18,10 @@ class CategoryPage {
 
     async init() {
         try {
-
-             // Initialize page
             if (!window.initializePage) {
                 window.initializePage = function(pageName) {
                     console.log('initializePage called for', pageName);
-                    return true; // allow page to initialize
+                    return true;
                 };
             }
 
@@ -186,9 +184,10 @@ class CategoryPage {
     // CATEGORY MANAGEMENT
     // ==============================
 
-    loadCategoryFromURL() {
+    async loadCategoryFromURL() {
         const urlParams = new URLSearchParams(window.location.search);
         const categoryName = urlParams.get('category');
+        const bookId = urlParams.get('bookId'); // <-- get bookId
 
         if (!categoryName) {
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
@@ -205,8 +204,18 @@ class CategoryPage {
             description: `Explore ${categoryName.toLowerCase()} books and stories`
         };
 
-        // Update UI
         this.updateCategoryDisplay();
+
+        // If a bookId is in URL, open the book after loading books
+        if (bookId) {
+            await this.loadBooks(); // ensure books are loaded
+            const bookToOpen = this.books.find(b => b.id == bookId);
+            if (bookToOpen) {
+                this.handleBookClick(bookToOpen);
+            }
+        } else {
+            await this.loadBooks(); // load books normally
+        }
     }
 
     updateCategoryDisplay() {
@@ -477,7 +486,22 @@ class CategoryPage {
 
     handleBookClick(book) {
         if (window.GlobalUtils && window.GlobalUtils.showNotification) {
-            window.GlobalUtils.showNotification(`Opening "${book.name}" by ${book.author}`, 'info');
+            window.GlobalUtils.showNotification(`Showing "${book.name}" by ${book.author}`, 'info');
+        }
+
+        // Highlight the book card
+        const bookCard = document.querySelector(`.book-card[data-book-id="${book.id}"]`);
+        if (bookCard) {
+            // Scroll into view
+            bookCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // Add glow class
+            bookCard.classList.add('highlight-glow');
+
+            // Remove the highlight after animation ends
+            setTimeout(() => {
+                bookCard.classList.remove('highlight-glow');
+            }, 2000);
         }
     }
 
@@ -793,34 +817,39 @@ class CategoryPage {
         const dropdown = document.getElementById('search-dropdown');
         const content = document.getElementById('search-dropdown-content');
 
+        // Clear existing content
         content.innerHTML = '';
 
         if (results.length === 0) {
-            content.innerHTML = `
-                <div class="search-no-results">
-                    <p>No books found</p>
-                    <p>Try searching with different keywords</p>
-                </div>
+            const noResults = document.createElement('div');
+            noResults.className = 'search-no-results';
+            noResults.innerHTML = `
+                <p>No books found</p>
+                <p>Try searching with different keywords</p>
             `;
+            content.appendChild(noResults);
         } else {
-            content.innerHTML = `
-                <div class="search-dropdown-header">
-                    Search Results (${results.length})
-                </div>
-            `;
+            const header = document.createElement('div');
+            header.className = 'search-dropdown-header';
+            header.textContent = `Search Results (${results.length})`;
+            content.appendChild(header);
 
             results.forEach(book => {
                 const item = document.createElement('div');
                 item.className = 'search-result-item';
 
-                const coverImageUrl = book.coverImage ?
-                    (book.coverImage.startsWith('data:') ? book.coverImage : `data:image/jpeg;base64,${book.coverImage}`) : '';
+                // Cover image handling
+                const coverImageUrl = book.coverImage
+                    ? (book.coverImage.startsWith('data:') ? book.coverImage : `data:image/jpeg;base64,${book.coverImage}`)
+                    : null;
 
                 item.innerHTML = `
-                    ${coverImageUrl ?
-                        `<img src="${coverImageUrl}" alt="${this.escapeHtml(book.name)}" class="search-result-image" onerror="this.outerHTML='<div class=\\"search-result-fallback\\">📖</div>'">` :
-                        `<div class="search-result-fallback">📖</div>`
-                    }
+                    <div class="search-result-left">
+                        ${coverImageUrl
+                            ? `<img src="${coverImageUrl}" alt="${this.escapeHtml(book.name)}" class="search-result-image" onerror="this.outerHTML='<div class=\\'search-result-fallback\\'>📖</div>'">`
+                            : `<div class="search-result-fallback">📖</div>`
+                        }
+                    </div>
                     <div class="search-result-info">
                         <h4 class="search-result-title">${this.escapeHtml(book.name)}</h4>
                         <p class="search-result-author">by ${this.escapeHtml(book.author)}</p>
@@ -828,6 +857,7 @@ class CategoryPage {
                     <div class="search-result-price">$${parseFloat(book.price).toFixed(2)}</div>
                 `;
 
+                // Click opens book
                 item.addEventListener('click', () => {
                     this.handleBookClick(book);
                     this.hideSearchDropdown();

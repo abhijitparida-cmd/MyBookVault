@@ -73,7 +73,10 @@ public class BooksService {
     // =========================== GET BOOKS BY CATEGORY-WISE =============================
 
     public List<BooksDto> getBooksByCategory(String categoryName) {
-        return switch (categoryName.toLowerCase()) {
+
+        String normalized = categoryName.trim().toLowerCase().replace("_", " ");
+
+        return switch (normalized) {
             case "biography" -> biographyRepository.findAll().stream()
                     .map(book -> mapToDto(book, "Biography"))
                     .collect(Collectors.toList());
@@ -101,10 +104,10 @@ public class BooksService {
             case "romance" -> romanceRepository.findAll().stream()
                     .map(book -> mapToDto(book, "Romance"))
                     .collect(Collectors.toList());
-            case "sciencefiction","science fiction" -> scienceFictionRepository.findAll().stream()
+            case "science fiction","sciencefiction" -> scienceFictionRepository.findAll().stream()
                     .map(book -> mapToDto(book, "Science Fiction"))
                     .collect(Collectors.toList());
-            case "selfhelp","self help" -> selfHelpRepository.findAll().stream()
+            case "self help","selfhelp" -> selfHelpRepository.findAll().stream()
                     .map(book -> mapToDto(book, "Self Help"))
                     .collect(Collectors.toList());
             case "stories" -> storiesRepository.findAll().stream()
@@ -137,7 +140,6 @@ public class BooksService {
 
         LocalDateTime createdAt = LocalDateTime.now();
 
-        // Normalize category name
         String normalized = categoryName.trim().toLowerCase().replace("_", " ");
 
         // 3. Save book into the right repository
@@ -178,11 +180,11 @@ public class BooksService {
                     Romance.builder().title(title).author(author).price(price).rating(0.0)
                             .image(compressedImage).pdf(compressedPdf).createdAt(createdAt).user(user).build()
             );
-            case "science fiction", "sciencefiction" -> scienceFictionRepository.save(
+            case "science fiction","sciencefiction" -> scienceFictionRepository.save(
                     ScienceFiction.builder().title(title).author(author).price(price).rating(0.0)
                             .image(compressedImage).pdf(compressedPdf).createdAt(createdAt).user(user).build()
             );
-            case "self help", "selfhelp" -> selfHelpRepository.save(
+            case "self help","selfhelp" -> selfHelpRepository.save(
                     SelfHelp.builder().title(title).author(author).price(price).rating(0.0)
                             .image(compressedImage).pdf(compressedPdf).createdAt(createdAt).user(user).build()
             );
@@ -254,6 +256,36 @@ public class BooksService {
             return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
                     b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
         } else if (book instanceof Fiction b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof ScienceFiction b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Romance b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Fantasy b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Biography b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof History b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof SelfHelp b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Comics b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Novels b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Poetry b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
+                    b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Stories b) {
             return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPrice(), b.getRating(),
                     b.getImage(), b.getPdf(), b.getCreatedAt(), categoryName, b.getUser());
         }

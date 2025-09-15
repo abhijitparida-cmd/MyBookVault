@@ -209,43 +209,30 @@ class DashboardManager {
         const searchInput = document.getElementById('search-input');
         const searchClear = document.getElementById('search-clear');
         const searchDropdown = document.getElementById('search-dropdown');
+        const searchDropdownContent = document.getElementById('search-dropdown-content');
         const searchContainer = document.querySelector('.search-container');
 
-        if (searchInput) {
-            searchInput.addEventListener('input', (e) => {
-                const query = e.target.value.trim();
+        if (!searchInput || !searchDropdown || !searchDropdownContent) return;
 
-                // Show/hide clear button
-                if (searchClear) {
-                    if (query) {
-                        searchClear.classList.remove('hidden');
-                    } else {
-                        searchClear.classList.add('hidden');
-                        this.hideSearchResults();
-                    }
-                }
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            if (searchClear) searchClear.classList.toggle('hidden', !query);
 
-                // Debounced search
-                if (this.searchTimeout) {
-                    clearTimeout(this.searchTimeout);
-                }
+            if (this.searchTimeout) clearTimeout(this.searchTimeout);
 
-                if (query.length >= 2) {
-                    this.searchTimeout = setTimeout(() => {
-                        this.performSearch(query);
-                    }, 300);
-                } else if (query.length === 0) {
-                    this.hideSearchResults();
-                }
-            });
+            if (query.length >= 2) {
+                this.searchTimeout = setTimeout(() => this.performSearch(query), 300);
+            } else {
+                this.hideSearchResults();
+            }
+        });
 
-            searchInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    this.hideSearchResults();
-                    searchInput.blur();
-                }
-            });
-        }
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                this.hideSearchResults();
+                searchInput.blur();
+            }
+        });
 
         if (searchClear) {
             searchClear.addEventListener('click', () => {
@@ -256,7 +243,6 @@ class DashboardManager {
             });
         }
 
-        // Click outside search container to close dropdown
         document.addEventListener('click', (e) => {
             if (searchContainer && !searchContainer.contains(e.target)) {
                 this.hideSearchResults();
@@ -265,118 +251,117 @@ class DashboardManager {
     }
 
     async performSearch(query) {
-        if (this.isSearching) return;
+        if (!query || query.length < 2) return;
+        const token = sessionStorage.getItem('userToken');
+        if (!token) return;
 
-        this.isSearching = true;
         this.showSearchLoading();
 
         try {
-            const token = sessionStorage.getItem('userToken');
-            if (!token) {
-                throw new Error('No authentication token');
-            }
-
-            const response = await fetch(`http://localhost:8080/api/v1/search/all-search?query=${encodeURIComponent(query)}`, {
+            const res = await fetch(`http://localhost:8080/api/v1/search/all-search?query=${encodeURIComponent(query)}`, {
                 method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                }
+                headers: { 'Authorization': `Bearer ${token}` }
             });
 
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            if (!res.ok) throw new Error(`Search failed: ${res.status}`);
 
-            const searchData = await response.json();
-            console.log('Search results:', searchData);
+            const results = await res.json();
+            this.displaySearchResults(results, query);
 
-            this.displaySearchResults(searchData, query);
-
-        } catch (error) {
-            console.error('Search error:', error);
-            this.showSearchError('Failed to search books');
-        } finally {
-            this.isSearching = false;
+        } catch (err) {
+            console.error(err);
+            this.showSearchError(`Failed to search books for "${query}"`);
         }
     }
 
     showSearchLoading() {
         const searchDropdown = document.getElementById('search-dropdown');
         const searchDropdownContent = document.getElementById('search-dropdown-content');
+        if (!searchDropdown || !searchDropdownContent) return;
 
-        if (searchDropdown && searchDropdownContent) {
-            searchDropdownContent.innerHTML = `
-                <div class="search-loading">
-                    <div class="search-loading-spinner"></div>
-                    <span>Searching books...</span>
-                </div>
-            `;
-            searchDropdown.classList.remove('hidden');
-        }
+        searchDropdownContent.innerHTML = `
+            <div class="search-loading">
+                <div class="search-loading-spinner"></div>
+                <span>Searching books...</span>
+            </div>
+        `;
+        searchDropdown.classList.remove('hidden');
     }
 
     displaySearchResults(results, query) {
         const searchDropdown = document.getElementById('search-dropdown');
         const searchDropdownContent = document.getElementById('search-dropdown-content');
-
         if (!searchDropdown || !searchDropdownContent) return;
+
+        searchDropdownContent.innerHTML = '';
 
         if (!results || results.length === 0) {
             searchDropdownContent.innerHTML = `
                 <div class="search-no-results">
                     <p>No books found matching "${query}"</p>
-                    <p>Try different keywords or check spelling</p>
                 </div>
             `;
         } else {
-            const headerHtml = `
-                <div class="search-dropdown-header">
-                    ${results.length} result${results.length !== 1 ? 's' : ''} for "${query}"
-                </div>
-            `;
+            const header = document.createElement('div');
+            header.className = 'search-dropdown-header';
+            header.textContent = `${results.length} result${results.length !== 1 ? 's' : ''} for "${query}"`;
+            searchDropdownContent.appendChild(header);
 
-            const resultsHtml = results.map(book => {
-                const imageHtml = book.image
-                    ? `<img src="data:image/jpeg;base64,${book.image}" alt="${book.bookName || 'Book cover'}" class="search-result-image" onerror="this.outerHTML='<div class=\\"search-result-fallback\\">📚</div>'">`
-                    : `<div class="search-result-fallback">📚</div>`;
+            results.forEach(book => {
+                const item = document.createElement('div');
+                item.className = 'search-result-item';
 
-                return `
-                    <div class="search-result-item" data-book-id="${book.id || ''}" data-book-title="${book.bookName || ''}">
-                        ${imageHtml}
-                        <div class="search-result-info">
-                            <div class="search-result-title" data-book-id="${book.id || ''}" data-book-title="${book.bookName || ''}">${book.bookName || 'Unknown Title'}</div>
-                            <div class="search-result-author">${book.author || 'unknown author'}</div>
-                        </div>
-                    </div>
+                // store book id and title safely
+                item.dataset.bookId = book.id || '';
+                item.dataset.bookTitle = book.title || '';
+
+                const imgContainer = document.createElement('div');
+                if (book.base64CoverBookImage) {
+                    const img = document.createElement('img');
+                    img.src = `data:image/jpeg;base64,${book.base64CoverBookImage}`;
+                    img.alt = book.title || 'Book cover';
+                    img.className = 'search-result-image';
+                    img.onerror = () => {
+                        const fallback = document.createElement('div');
+                        fallback.className = 'search-result-fallback';
+                        fallback.textContent = '📚';
+                        img.replaceWith(fallback);
+                    };
+                    imgContainer.appendChild(img);
+                } else {
+                    const fallback = document.createElement('div');
+                    fallback.className = 'search-result-fallback';
+                    fallback.textContent = '📚';
+                    imgContainer.appendChild(fallback);
+                }
+
+                const info = document.createElement('div');
+                info.className = 'search-result-info';
+                info.innerHTML = `
+                    <div class="search-result-title">${book.title || 'Unknown Title'}</div>
+                    <div class="search-result-author">${book.author || 'unknown author'}</div>
                 `;
-            }).join('');
 
-            searchDropdownContent.innerHTML = headerHtml + resultsHtml;
+                item.appendChild(imgContainer);
+                item.appendChild(info);
 
-            // Add click listeners to book titles only
-            searchDropdownContent.querySelectorAll('.search-result-title').forEach(title => {
-                title.addEventListener('click', (e) => {
-                    e.stopPropagation(); // Prevent event bubbling
-                    const bookTitle = title.dataset.bookTitle;
-                    const bookId = title.dataset.bookId;
-
-                    if (window.GlobalUtils && window.GlobalUtils.showNotification) {
-                        window.GlobalUtils.showNotification(`Opening ${bookTitle}`);
-                    }
-
-                    // Store book data for navigation
+                item.querySelector('.search-result-title').addEventListener('click', () => {
+                    const category = book.categoryName || 'Unknown';
                     sessionStorage.setItem('selectedBook', JSON.stringify({
-                        id: bookId,
-                        title: bookTitle
+                        id: book.id,
+                        title: book.title,
+                        categoryName: category
                     }));
 
-                    // Here you would navigate to book details page
-                    console.log('Opening book:', { id: bookId, title: bookTitle });
-                    // window.location.href = `../BookDetailsPage/bookDetails.html?id=${bookId}`;
+                    if (window.GlobalUtils?.showNotification) {
+                        window.GlobalUtils.showNotification(`Opening ${book.title}`);
+                    }
 
+                    window.location.href = `../CategoryPage/category.html?category=${encodeURIComponent(category)}&bookId=${book.id}`;
                     this.hideSearchResults();
                 });
+
+                searchDropdownContent.appendChild(item);
             });
         }
 
@@ -386,24 +371,22 @@ class DashboardManager {
     showSearchError(message) {
         const searchDropdown = document.getElementById('search-dropdown');
         const searchDropdownContent = document.getElementById('search-dropdown-content');
+        if (!searchDropdown || !searchDropdownContent) return;
 
-        if (searchDropdown && searchDropdownContent) {
-            searchDropdownContent.innerHTML = `
-                <div class="search-no-results">
-                    <p>${message}</p>
-                    <p>Please try again later</p>
-                </div>
-            `;
-            searchDropdown.classList.remove('hidden');
-        }
+        searchDropdownContent.innerHTML = `
+            <div class="search-no-results">
+                <p>${message}</p>
+                <p>Please try again later</p>
+            </div>
+        `;
+        searchDropdown.classList.remove('hidden');
     }
 
     hideSearchResults() {
         const searchDropdown = document.getElementById('search-dropdown');
-        if (searchDropdown) {
-            searchDropdown.classList.add('hidden');
-        }
+        if (searchDropdown) searchDropdown.classList.add('hidden');
     }
+
 
     getDefaultBookImage() {
         return `data:image/svg+xml;base64,${btoa(`

@@ -28,7 +28,7 @@ public class BooksController {
 
     @PostMapping("/get-books-by-category")
     public ResponseEntity<Map<String, Object>> getBooksByCategory(@RequestBody Map<String, String> request) {
-        String categoryName = request.get("categoryName"); // coming from frontend
+        String categoryName = request.get("categoryName");
 
         List<BooksDto> books = booksService.getBooksByCategory(categoryName);
 
