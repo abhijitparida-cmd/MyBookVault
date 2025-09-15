@@ -127,13 +127,15 @@ public class CategoriesService {
     public List<CategoriesDto> getAllCategoriesWithCounts() {
         List<CategoriesDto> result = new ArrayList<>();
 
-        // Fetch all categories from DB
         List<Categories> allData = categoriesRepository.findAll();
 
         for (Categories data : allData) {
-            // Count only if not deleted
-            int count = (data.getIsDeleted() != null && data.getIsDeleted()) ? 0
-                    : (data.getCount() != null ? data.getCount() : 0);
+            // skip deleted categories
+            if (Boolean.TRUE.equals(data.getIsDeleted())) {
+                continue;
+            }
+
+            int count = data.getCount() != null ? data.getCount() : 0;
 
             result.add(CategoriesDto.builder()
                     .categoryName(data.getCategoryName())
