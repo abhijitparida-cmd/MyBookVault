@@ -107,8 +107,7 @@ class BookPage {
                 ? `${bookDto.userDto.firstName} ${bookDto.userDto.lastName}`.trim()
                 : bookDto.uploadedBy || 'Unknown',
             uploadedAt: bookDto.createdAt || bookDto.uploadedAt,
-            isFavorited: bookDto.isFavorited || false,
-            pages: bookDto.pages || Math.floor(Math.random() * 400) + 100
+            pages: bookDto.pages || Math.floor(Math.random() * 400) + 100,
         };
     }
 
@@ -150,6 +149,8 @@ class BookPage {
         // Update info table
         document.getElementById('info-title').textContent = this.book.name;
         document.getElementById('info-author').textContent = this.book.author;
+        document.getElementById('info-published').textContent = this.book.published;
+        document.getElementById('info-publisher').textContent = this.book.publisher;
         document.getElementById('info-pages').textContent = this.book.pages || 'N/A';
         document.getElementById('info-category').textContent = this.book.categoryName || this.categoryName || 'N/A';
         document.getElementById('info-uploader').textContent = this.book.uploadedBy;
