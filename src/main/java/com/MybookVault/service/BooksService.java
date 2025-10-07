@@ -129,62 +129,7 @@ public class BooksService {
         };
     }
 
-    // ============================== CONVERT ENTITY TO DTO ===============================
-
-    private BooksDto mapToDto(Object book, String categoryName) {
-        if (book instanceof Biography b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof Comics b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof Fantasy b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof Fiction b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof History b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof Mystery b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof Novels b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof Poetry b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof Romance b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof ScienceFiction b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof SelfHelp b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        } else if (book instanceof Stories b) {
-            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
-                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
-                    b.getCreatedAt(), categoryName, b.getUser());
-        }
-        return null;
-    }
-
-    // ================================= ADD NEW BOOKS ====================================
+    // ================================= ADD NEW BOOK ====================================
 
     public BooksDto addNewBook(String title,
                                String author,
@@ -304,6 +249,61 @@ public class BooksService {
 
         // 5. Convert to DTO
         return mapToDto(savedBook, categoryName);
+    }
+
+    // ============================== CONVERT ENTITY TO DTO ===============================
+
+    private BooksDto mapToDto(Object book, String categoryName) {
+        if (book instanceof Biography b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Comics b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Fantasy b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Fiction b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof History b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Mystery b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Novels b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Poetry b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Romance b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof ScienceFiction b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof SelfHelp b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        } else if (book instanceof Stories b) {
+            return buildDto(b.getId(), b.getTitle(), b.getAuthor(), b.getPublisher(), b.getPublished(),
+                    b.getDescription(), b.getPrice(), b.getRating(), b.getImage(), b.getPdf(),
+                    b.getCreatedAt(), categoryName, b.getUser());
+        }
+        return null;
     }
 
     // ============================ BUILD DTO METHOD ============================
