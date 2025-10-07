@@ -26,6 +26,15 @@ public class ScienceFiction {
     @Column(name = "author", nullable = false)
     private String author;
 
+    @Column(name = "publisher", nullable = false)
+    private String publisher;
+
+    @Column(name = "published", nullable = false)
+    private String published;
+
+    @Column(name = "description", nullable = false)
+    private String description;
+
     @Column(name = "price", nullable = false)
     private double price;
 
@@ -34,6 +43,9 @@ public class ScienceFiction {
 
     @Column(name = "isRemoved")
     private boolean isRemoved;
+
+    @Column(name = "isCart")
+    private boolean isCart;
 
     @Lob
     @Column(nullable = false, columnDefinition = "MEDIUMBLOB")

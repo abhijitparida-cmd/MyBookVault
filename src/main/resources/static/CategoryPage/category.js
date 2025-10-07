@@ -39,10 +39,6 @@ class CategoryPage {
         }
     }
 
-    // ==============================
-    // USER DATA & PROFILE MANAGEMENT
-    // ==============================
-
     async loadUserData() {
         try {
             // Get user data from sessionStorage (same as dashboard.js)
@@ -180,10 +176,6 @@ class CategoryPage {
         }
     }
 
-    // ==============================
-    // CATEGORY MANAGEMENT
-    // ==============================
-
     async loadCategoryFromURL() {
         const urlParams = new URLSearchParams(window.location.search);
         const categoryName = urlParams.get('category');
@@ -240,10 +232,6 @@ class CategoryPage {
             currentCategoryName.textContent = this.currentCategory.name;
         }
     }
-
-    // ==============================
-    // BOOKS API & DATA MANAGEMENT
-    // ==============================
 
     async loadBooks() {
         try {
@@ -338,10 +326,6 @@ class CategoryPage {
             console.error('Failed to load favorites:', error);
         }
     }
-
-    // ==============================
-    // BOOK RENDERING & UI
-    // ==============================
 
     renderBooks() {
         const booksGrid = document.getElementById('books-grid');
@@ -480,29 +464,9 @@ class CategoryPage {
         return card;
     }
 
-    // ==============================
-    // BOOK ACTIONS (CRUD & FAVORITES)
-    // ==============================
-
     handleBookClick(book) {
-        if (window.GlobalUtils && window.GlobalUtils.showNotification) {
-            window.GlobalUtils.showNotification(`Showing "${book.name}" by ${book.author}`, 'info');
-        }
-
-        // Highlight the book card
-        const bookCard = document.querySelector(`.book-card[data-book-id="${book.id}"]`);
-        if (bookCard) {
-            // Scroll into view
-            bookCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-            // Add glow class
-            bookCard.classList.add('highlight-glow');
-
-            // Remove the highlight after animation ends
-            setTimeout(() => {
-                bookCard.classList.remove('highlight-glow');
-            }, 2000);
-        }
+        sessionStorage.setItem('selectedBook', JSON.stringify(book));
+        window.location.href = `../BookPage/book.html?bookId=${book.id}&category=${encodeURIComponent(this.currentCategory.name)}`;
     }
 
     async handleBookAction(action, bookId) {
@@ -634,10 +598,6 @@ class CategoryPage {
         }
     }
 
-    // ==============================
-    // BOOK MODAL & FORM MANAGEMENT
-    // ==============================
-
     showBookModal(book = null) {
         const modal = document.getElementById('book-modal');
         const modalTitle = document.getElementById('modal-title');
@@ -674,7 +634,7 @@ class CategoryPage {
             coverPreview.classList.remove('hidden');
         }
 
-        if (book.bookPdf) {
+        if (book.base64Pdf) {
             const pdfPreview = document.getElementById('pdf-preview');
             const pdfName = document.getElementById('pdf-name');
             const pdfStatus = document.getElementById('pdf-status');
@@ -771,10 +731,6 @@ class CategoryPage {
             saveSpinner.classList.add('hidden');
         }
     }
-
-    // ==============================
-    // SEARCH FUNCTIONALITY
-    // ==============================
 
     async performSearch(query) {
         if (!query.trim()) {
@@ -877,10 +833,6 @@ class CategoryPage {
         this.searchDropdownVisible = false;
     }
 
-    // ==============================
-    // NAVIGATION & BREADCRUMB
-    // ==============================
-
     setupNavigation() {
         // Back to dashboard navigation
         const categoriesBreadcrumb = document.getElementById('categories-breadcrumb');
@@ -929,10 +881,6 @@ class CategoryPage {
         }
     }
 
-    // ==============================
-    // UTILITY & HELPER FUNCTIONS
-    // ==============================
-
     isBookNew(uploadedAt) {
         const uploadDate = new Date(uploadedAt);
         const now = new Date();
@@ -972,10 +920,6 @@ class CategoryPage {
         }
     }
 
-    // ==============================
-    // MODAL MANAGEMENT
-    // ==============================
-
     hideBookModal() {
         const modal = document.getElementById('book-modal');
         modal.classList.add('hidden');
@@ -996,10 +940,6 @@ class CategoryPage {
         if (pdfPreview) pdfPreview.classList.add('hidden');
     }
 
-    // ==============================
-    // THEME MANAGEMENT
-    // ==============================
-
     initializeTheme() {
         // Theme is handled by global.js (same as dashboard.js)
         const themeToggle = document.getElementById('theme-toggle');
@@ -1014,10 +954,6 @@ class CategoryPage {
             });
         }
     }
-
-    // ==============================
-    // SIDEBAR MANAGEMENT
-    // ==============================
 
     initializeSidebar() {
         const sidebarContainer = document.getElementById('sidebar-container');
@@ -1039,10 +975,6 @@ class CategoryPage {
                 });
         }
     }
-
-    // ==============================
-    // EVENT LISTENERS SETUP
-    // ==============================
 
     initializeEventListeners() {
         // Search functionality
@@ -1199,10 +1131,6 @@ class CategoryPage {
         });
     }
 
-    // ==============================
-    // FILE HANDLING
-    // ==============================
-
     handleCoverImageChange(e) {
         const file = e.target.files[0];
         if (file) {
@@ -1248,10 +1176,6 @@ class CategoryPage {
         pdfPreview.classList.add('hidden');
     }
 
-    // ==============================
-    // LOGOUT FUNCTIONALITY
-    // ==============================
-
     showLogoutModal() {
         const modal = document.getElementById('logout-modal');
         modal.classList.remove('hidden');
@@ -1278,10 +1202,6 @@ class CategoryPage {
         }, 1000);
     }
 
-    // ==============================
-    // SCREEN MANAGEMENT
-    // ==============================
-
     hideLoadingScreen() {
         const loadingScreen = document.getElementById('loading-screen');
         const categoryPage = document.getElementById('category-page');
@@ -1304,10 +1224,6 @@ class CategoryPage {
         }, 3000);
     }
 }
-
-// ==============================
-// GLOBAL CATEGORY NAVIGATION HELPERS
-// ==============================
 
 // Global function for category navigation (used by dashboard)
 window.navigateToCategory = function(categoryName) {
@@ -1353,10 +1269,6 @@ window.createCategoryBreadcrumb = function(categoryName) {
         `;
     }
 };
-
-// ==============================
-// INITIALIZATION
-// ==============================
 
 // Initialize the category page when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
