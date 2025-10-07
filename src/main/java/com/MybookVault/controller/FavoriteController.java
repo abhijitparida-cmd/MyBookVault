@@ -20,6 +20,8 @@ public class FavoriteController {
         this.favoriteService = favoriteService;
     }
 
+    // =============================== GET FAVORITE BOOK ==================================
+
     @GetMapping("/get-user-favorites/{category}")
     public ResponseEntity<?> getFavorites(
             @AuthenticationPrincipal User user,

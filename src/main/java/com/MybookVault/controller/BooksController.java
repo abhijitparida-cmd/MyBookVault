@@ -10,6 +10,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,9 @@ public class BooksController {
     public ResponseEntity<?> addNewBook(
             @RequestParam("title") String title,
             @RequestParam("author") String author,
+            @RequestParam("publisher") String publisher,
+            @RequestParam("description") String description,
+            @RequestParam("published") String published,
             @RequestParam("price") Double price,
             @RequestParam("categoryName") String categoryName,
             @RequestParam(value = "coverImage", required = false) MultipartFile coverImage,
@@ -53,7 +57,11 @@ public class BooksController {
     ) {
         try {
             String username = user.getUsername();
-            BooksDto savedBook = booksService.addNewBook(title, author, price, categoryName, coverImage, bookPdf, username);
+
+            // Pass all new fields to the service
+            BooksDto savedBook = booksService.addNewBook(
+                    title, author, publisher, published, description, price, categoryName, coverImage, bookPdf, username
+            );
 
             if (savedBook == null) {
                 return ResponseEntity
@@ -69,6 +77,7 @@ public class BooksController {
                     .body(Map.of("message", "Failed to create book", "error", e.getMessage()));
         }
     }
+
 
     // ============================= UPDATE EXISTING BOOKS ================================
 

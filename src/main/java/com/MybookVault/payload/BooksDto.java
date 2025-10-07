@@ -19,6 +19,12 @@ public class BooksDto {
 
     private String author;
 
+    private String publisher;
+
+    private String published;
+
+    private String description;
+
     private double price;
 
     private double rating;
