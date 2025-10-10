@@ -21,7 +21,7 @@ public class BooksDto {
 
     private String publisher;
 
-    private String published;
+    private LocalDateTime published;
 
     private String description;
 

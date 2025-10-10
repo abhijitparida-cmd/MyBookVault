@@ -8,6 +8,7 @@ import com.MybookVault.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class FavoriteService {
@@ -21,6 +22,8 @@ public class FavoriteService {
         this.userService = userService;
     }
 
+    // =============================== GET FAVORITE BOOK ==================================
+
     public List<FavoriteDto> getUserFavoritesByCategory(String username, String category) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -29,9 +32,44 @@ public class FavoriteService {
                 .stream()
                 .map(fav -> FavoriteDto.builder()
                         .bookId(fav.getBookId())
-                        .category(fav.getCategory())
+                        .categoryName(fav.getCategory())
                         .userDto(userService.convertEntityToDto(fav.getUser()))
                         .build())
                 .toList();
+    }
+
+    // =============================== ADD FAVORITE BOOK ==================================
+
+    public void addToFavorites(User user, Long bookId, String categoryName) {
+        Optional<Favorite> existingFavorite = favoriteRepository
+                .findByUserAndBookIdAndCategory(user, bookId, categoryName);
+
+        if (existingFavorite.isPresent()) {
+            Favorite favorite = existingFavorite.get();
+            favorite.setFavorite(!favorite.isFavorite());
+            favoriteRepository.save(favorite);
+        } else {
+            Favorite favorite = new Favorite();
+            favorite.setUser(user);
+            favorite.setBookId(bookId);
+            favorite.setCategory(categoryName);
+            favorite.setFavorite(true);
+            favoriteRepository.save(favorite);
+        }
+    }
+
+    // ============================== REMOVE FAVORITE BOOK ================================
+
+    public void removeFromFavorites(User user, Long bookId, String categoryName) {
+        Optional<Favorite> favoriteOpt = favoriteRepository
+                .findByUserAndBookIdAndCategory(user, bookId, categoryName);
+
+        if (favoriteOpt.isPresent()) {
+            Favorite favorite = favoriteOpt.get();
+            favorite.setFavorite(false);
+            favoriteRepository.save(favorite);
+        } else {
+            throw new RuntimeException("Favorite not found for this user, book, and category");
+        }
     }
 }

@@ -70,7 +70,7 @@ public class BooksService {
         this.categoriesRepository = categoriesRepository;
     }
 
-    // =========================== GET BOOKS BY CATEGORY =============================
+    // =========================== GET BOOKS BY CATEGORY-WISE =============================
 
     public List<BooksDto> getBooksByCategory(String categoryName) {
 
@@ -129,21 +129,74 @@ public class BooksService {
         };
     }
 
+    // ======================== GET BOOKS BY CATEGORY & BOOK ID ==========================
+
+    public BooksDto getbookData(String categoryName, Long bookId) {
+        if (categoryName == null || categoryName.isEmpty()) {
+            throw new IllegalArgumentException("Category name cannot be null or empty");
+        }
+        if (bookId == null) {
+            throw new IllegalArgumentException("Book ID cannot be null");
+        }
+
+        String normalized = categoryName.trim().toLowerCase().replace("_", " ");
+
+        return switch (normalized) {
+            case "biography" -> biographyRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Biography"))
+                    .orElseThrow(() -> new RuntimeException("Biography book not found"));
+            case "comics" -> comicsRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Comics"))
+                    .orElseThrow(() -> new RuntimeException("Comics book not found"));
+            case "fantasy" -> fantasyRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Fantasy"))
+                    .orElseThrow(() -> new RuntimeException("Fantasy book not found"));
+            case "fiction" -> fictionRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Fiction"))
+                    .orElseThrow(() -> new RuntimeException("Fiction book not found"));
+            case "history" -> historyRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "History"))
+                    .orElseThrow(() -> new RuntimeException("History book not found"));
+            case "mystery" -> mysteryRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Mystery"))
+                    .orElseThrow(() -> new RuntimeException("Mystery book not found"));
+            case "novels" -> novelsRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Novels"))
+                    .orElseThrow(() -> new RuntimeException("Novels book not found"));
+            case "poetry" -> poetryRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Poetry"))
+                    .orElseThrow(() -> new RuntimeException("Poetry book not found"));
+            case "romance" -> romanceRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Romance"))
+                    .orElseThrow(() -> new RuntimeException("Romance book not found"));
+            case "science fiction", "sciencefiction" -> scienceFictionRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Science Fiction"))
+                    .orElseThrow(() -> new RuntimeException("Science Fiction book not found"));
+            case "self help", "selfhelp" -> selfHelpRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Self Help"))
+                    .orElseThrow(() -> new RuntimeException("Self Help book not found"));
+            case "stories" -> storiesRepository.findById(bookId)
+                    .map(book -> mapToDto(book, "Stories"))
+                    .orElseThrow(() -> new RuntimeException("Stories book not found"));
+            default -> throw new IllegalArgumentException("Unknown category: " + categoryName);
+        };
+    }
+
     // ================================= ADD NEW BOOK ====================================
 
     public BooksDto addNewBook(String title,
                                String author,
                                String publisher,
-                               String published,
+                               LocalDateTime published,
                                String description,
                                Double price,
                                String categoryName,
                                MultipartFile coverImage,
                                MultipartFile bookPdf,
-                               String username) throws Exception {
+                               User userData) throws Exception {
 
         // 1. Verify user
-        User user = userRepository.findByUsername(username)
+        User user = userRepository.findByUsername(userData.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         // 2. Compress files
@@ -162,75 +215,75 @@ public class BooksService {
             case "biography" -> biographyRepository.save(
                     Biography.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "comics" -> comicsRepository.save(
                     Comics.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "fantasy" -> fantasyRepository.save(
                     Fantasy.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "fiction" -> fictionRepository.save(
                     Fiction.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "history" -> historyRepository.save(
                     History.builder().title(title).author(author)
                             .publisher(publisher).description(description)
                             .price(price).rating(0.0).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "mystery" -> mysteryRepository.save(
                     Mystery.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "novels" -> novelsRepository.save(
                     Novels.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "poetry" -> poetryRepository.save(
                     Poetry.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "romance" -> romanceRepository.save(
                     Romance.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "science fiction", "sciencefiction" -> scienceFictionRepository.save(
                     ScienceFiction.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "self help", "selfhelp" -> selfHelpRepository.save(
                     SelfHelp.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             case "stories" -> storiesRepository.save(
                     Stories.builder().title(title).author(author)
                             .publisher(publisher).description(description)
-                            .price(price).rating(0.0).published(published)
+                            .price(price).rating(0.0).isRemoved(false).published(published)
                             .image(compressedImage).pdf(compressedPdf)
-                            .createdAt(createdAt).user(user).build());
+                            .createdAt(createdAt).updatedAt(null).user(user).build());
             default -> throw new IllegalArgumentException("Invalid category: " + categoryName);
         };
 
@@ -249,6 +302,313 @@ public class BooksService {
 
         // 5. Convert to DTO
         return mapToDto(savedBook, categoryName);
+    }
+
+    // ============================= UPDATE EXISTING BOOKS ================================
+
+    public BooksDto updateBook(Long bookId,
+                               String title,
+                               String author,
+                               String publisher,
+                               String description,
+                               LocalDateTime published,
+                               Double price,
+                               String categoryName,
+                               MultipartFile coverImage,
+                               MultipartFile bookPdf,
+                               String username) throws Exception {
+
+        // 1. Verify user
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // 2. Normalize category name
+        String normalized = categoryName.trim().toLowerCase().replace("_", " ");
+
+        // 3. Compress new files if provided
+        byte[] compressedImage = (coverImage != null && !coverImage.isEmpty())
+                ? ImageCompressor.compressImage(coverImage, 0.6f)
+                : null;
+
+        byte[] compressedPdf = (bookPdf != null && !bookPdf.isEmpty())
+                ? PdfCompressor.compressPdf(bookPdf)
+                : null;
+
+        LocalDateTime updatedAt = LocalDateTime.now();
+
+        // 4. Switch by category and update — preserving existing rating
+        Object updatedBook = switch (normalized) {
+            case "biography" -> biographyRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return biographyRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "comics" -> comicsRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return comicsRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "fantasy" -> fantasyRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return fantasyRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "fiction" -> fictionRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return fictionRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "history" -> historyRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return historyRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "mystery" -> mysteryRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return mysteryRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "novels" -> novelsRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return novelsRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "poetry" -> poetryRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return poetryRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "romance" -> romanceRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return romanceRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "science fiction", "sciencefiction" -> scienceFictionRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return scienceFictionRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "self help", "selfhelp" -> selfHelpRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return selfHelpRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            case "stories" -> storiesRepository.findById(bookId).map(book -> {
+                if (!book.getUser().equals(user))
+                    throw new RuntimeException("Unauthorized to update this book");
+                book.setTitle(title != null ? title : book.getTitle());
+                book.setAuthor(author != null ? author : book.getAuthor());
+                book.setPublisher(publisher != null ? publisher : book.getPublisher());
+                book.setDescription(description != null ? description : book.getDescription());
+                book.setPublished(published != null ? published : book.getPublished());
+                book.setPrice(price != null ? price : book.getPrice());
+                if (compressedImage != null) book.setImage(compressedImage);
+                if (compressedPdf != null) book.setPdf(compressedPdf);
+                book.setRemoved(false);
+                book.setRating(book.getRating());
+                book.setUpdatedAt(updatedAt);
+                return storiesRepository.save(book);
+            }).orElseThrow(() -> new RuntimeException("Book not found"));
+            default -> throw new IllegalArgumentException("Invalid category: " + categoryName);
+        };
+
+        // 5. Return updated DTO
+        return mapToDto(updatedBook, categoryName);
+    }
+
+    // =============================== SOFT-DELETE BOOK ===================================
+
+    public void deleteBook(Long bookId, String categoryName, User user) {
+
+        if (user.getUsername() == null) {
+            throw new IllegalArgumentException("Invalid user: " + null);
+        }
+        String normalized = categoryName.trim().toLowerCase().replace("_", " ");
+
+        switch (normalized) {
+            case "biography" -> biographyRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                biographyRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "comics" -> comicsRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                comicsRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "fantasy" -> fantasyRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                fantasyRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "fiction" -> fictionRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                fictionRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "history" -> historyRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                historyRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "mystery" -> mysteryRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                mysteryRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "novels" -> novelsRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                novelsRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "poetry" -> poetryRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                poetryRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "romance" -> romanceRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                romanceRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "science fiction", "sciencefiction" -> scienceFictionRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                scienceFictionRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "self help", "selfhelp" -> selfHelpRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                selfHelpRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            case "stories" -> storiesRepository.findById(bookId).ifPresentOrElse(book -> {
+                book.setRemoved(true);
+                storiesRepository.save(book);
+            }, () -> { throw new IllegalArgumentException("Book not found"); });
+
+            default -> throw new IllegalArgumentException("Invalid category: " + categoryName);
+        }
     }
 
     // ============================== CONVERT ENTITY TO DTO ===============================
@@ -308,7 +668,7 @@ public class BooksService {
 
     // ============================ BUILD DTO METHOD ============================
 
-    private BooksDto buildDto(Long id, String title, String author, String publisher, String published,
+    private BooksDto buildDto(Long id, String title, String author, String publisher, LocalDateTime published,
                               String description, double price, double rating,
                               byte[] image, byte[] pdf,
                               LocalDateTime createdAt, String categoryName, User user) {

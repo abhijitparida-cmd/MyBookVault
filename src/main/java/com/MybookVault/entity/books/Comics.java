@@ -1,10 +1,13 @@
 package com.MybookVault.entity.books;
 
+import com.MybookVault.entity.Rating;
 import com.MybookVault.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "comics_books")
@@ -30,9 +33,9 @@ public class Comics {
     private String publisher;
 
     @Column(name = "published", nullable = false)
-    private String published;
+    private LocalDateTime published;
 
-    @Column(name = "description", nullable = false)
+    @Column(name = "description", columnDefinition = "LONGTEXT")
     private String description;
 
     @Column(name = "price", nullable = false)
@@ -41,11 +44,8 @@ public class Comics {
     @Column(name = "rating")
     private double rating;
 
-    @Column(name = "isRemoved")
+    @Column(name = "is_removed")
     private boolean isRemoved;
-
-    @Column(name = "isCart")
-    private boolean isCart;
 
     @Lob
     @Column(nullable = false, columnDefinition = "MEDIUMBLOB")
@@ -57,6 +57,12 @@ public class Comics {
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @OneToMany(mappedBy = "comicsBook", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Rating> ratings = new ArrayList<>();
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)

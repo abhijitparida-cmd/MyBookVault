@@ -12,7 +12,9 @@ public class FavoriteDto {
 
     private Long bookId;
 
-    private String category;
+    private String categoryName;
 
     private UserDto userDto;
+
+    private boolean isFavorite;
 }
