@@ -1,3 +1,8 @@
+/**
+ * BookVault - Book Page JavaScript
+ * Handles book data loading, interactions, and API calls
+ */
+
 class BookPage {
     constructor() {
         this.API_BASE = 'http://localhost:8080/api/v1';
@@ -5,6 +10,8 @@ class BookPage {
         this.quantity = 1;
         this.userRating = 0;
         this.categoryName = null;
+        this.comments = [];
+        this.commentsPollingInterval = null;
         this.init();
     }
 
@@ -18,6 +25,15 @@ class BookPage {
 
             // Load book data
             await this.loadBookData();
+
+            // Load user's existing rating
+            await this.loadUserRating();
+
+            // Load comments
+            await this.loadComments();
+
+            // Start polling for new comments (refresh every 30 seconds)
+            this.startCommentsPolling();
 
             // Initialize event listeners
             this.initializeEventListeners();
@@ -60,7 +76,10 @@ class BookPage {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ bookId: parseInt(bookId) })
+                body: JSON.stringify({
+                    bookId: parseInt(bookId),
+                    categoryName: this.categoryName
+                 })
             });
 
             if (response.ok) {
@@ -96,6 +115,7 @@ class BookPage {
 
     mapBookFromDto(bookDto) {
         return {
+            id: bookDto.bookId || bookDto.id,
             name: bookDto.title || bookDto.name,
             author: bookDto.author,
             price: parseFloat(bookDto.price),
@@ -107,8 +127,10 @@ class BookPage {
                 ? `${bookDto.userDto.firstName} ${bookDto.userDto.lastName}`.trim()
                 : bookDto.uploadedBy || 'Unknown',
             uploadedAt: bookDto.createdAt || bookDto.uploadedAt,
-            isFavorited: bookDto.isFavorited || false,
-            pages: bookDto.pages || Math.floor(Math.random() * 400) + 100
+            publishedDate: bookDto.published || bookDto.createdAt || bookDto.uploadedAt,
+            publisher: bookDto.publisher || 'Unknown Publisher',
+            language: 'English', // Set to English for all books
+            isFavorited: bookDto.isFavorited || false
         };
     }
 
@@ -150,10 +172,12 @@ class BookPage {
         // Update info table
         document.getElementById('info-title').textContent = this.book.name;
         document.getElementById('info-author').textContent = this.book.author;
-        document.getElementById('info-pages').textContent = this.book.pages || 'N/A';
+        document.getElementById('info-pages').textContent = this.book.language;
+        document.getElementById('info-published').textContent = this.formatDateWithOrdinal(this.book.publishedDate);
+        document.getElementById('info-publisher').textContent = this.book.publisher;
         document.getElementById('info-category').textContent = this.book.categoryName || this.categoryName || 'N/A';
         document.getElementById('info-uploader').textContent = this.book.uploadedBy;
-        document.getElementById('info-date').textContent = this.formatDate(this.book.uploadedAt);
+        document.getElementById('info-date').textContent = this.formatDateWithOrdinal(this.book.uploadedAt);
 
         // Update cover image
         this.updateCoverImage();
@@ -198,11 +222,11 @@ class BookPage {
     }
 
     updateInfoCards() {
-        const pagesElement = document.getElementById('book-pages');
+        const languageElement = document.getElementById('book-pages');
         const ratingCardElement = document.getElementById('book-rating-card');
 
-        if (pagesElement) {
-            pagesElement.textContent = this.book.pages || 'N/A';
+        if (languageElement) {
+            languageElement.textContent = this.book.language;
         }
 
         if (ratingCardElement) {
@@ -263,6 +287,178 @@ class BookPage {
         } catch (error) {
             console.error('Failed to check favorite status:', error);
         }
+    }
+
+    async loadUserRating() {
+        if (!this.book) return;
+
+        try {
+            const token = sessionStorage.getItem('userToken');
+            const response = await fetch(`${this.API_BASE}/ratings/get-rating-per-book`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    bookId: this.book.id,
+                    categoryName: this.book.categoryName || this.categoryName
+                })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                if (data.rating !== null && data.rating !== undefined) {
+                    this.userRating = parseInt(data.rating);
+                    this.updateStarDisplay(this.userRating);
+
+                    // Update rating message
+                    const ratingMessage = document.getElementById('rating-message');
+                    if (ratingMessage) {
+                        const messages = [
+                            '',
+                            'Poor - Not recommended',
+                            'Fair - Could be better',
+                            'Good - Worth reading',
+                            'Very Good - Highly recommended',
+                            'Excellent - A must read!'
+                        ];
+                        ratingMessage.textContent = messages[this.userRating] || '';
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Failed to load user rating:', error);
+        }
+    }
+
+    async loadComments(silent = false) {
+        if (!this.book) return;
+
+        try {
+            const token = sessionStorage.getItem('userToken');
+            const response = await fetch(`${this.API_BASE}/ratings/get-comments`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    bookId: this.book.id,
+                    categoryName: this.book.categoryName || this.categoryName
+                })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const newComments = data.comments || [];
+                
+                // Check if there are new comments
+                const hasNewComments = !silent && newComments.length > this.comments.length;
+                
+                this.comments = newComments;
+                this.displayComments();
+                
+                // Show notification if new comments were added by other users
+                if (hasNewComments && !silent) {
+                    console.log('New comments detected');
+                }
+            } else {
+                if (!silent) {
+                    this.comments = [];
+                    this.displayComments();
+                }
+            }
+        } catch (error) {
+            if (!silent) {
+                console.error('Failed to load comments:', error);
+                this.comments = [];
+                this.displayComments();
+            }
+        }
+    }
+
+    startCommentsPolling() {
+        // Poll for new comments every 30 seconds
+        this.commentsPollingInterval = setInterval(() => {
+            this.loadComments(true); // Silent load, don't show errors
+        }, 30000); // 30 seconds
+    }
+
+    stopCommentsPolling() {
+        if (this.commentsPollingInterval) {
+            clearInterval(this.commentsPollingInterval);
+            this.commentsPollingInterval = null;
+        }
+    }
+
+    displayComments() {
+        const commentsContainer = document.getElementById('comments-list');
+        if (!commentsContainer) return;
+
+        if (this.comments.length === 0) {
+            commentsContainer.innerHTML = '<p class="no-comments">No reviews yet. Be the first to review this book!</p>';
+            return;
+        }
+
+        commentsContainer.innerHTML = this.comments.map(comment => `
+            <div class="comment-card">
+                <div class="comment-header">
+                    <div class="comment-user">
+                        <div class="user-avatar">${this.getInitials(comment.firstName, comment.lastName)}</div>
+                        <div class="user-details">
+                            <div class="user-name">${this.escapeHtml(comment.firstName)} ${this.escapeHtml(comment.lastName)}</div>
+                            <div class="comment-rating">
+                                ${this.renderStars(parseInt(comment.rating || 0))}
+                                <span class="rating-number">${parseInt(comment.rating || 0)} ${parseInt(comment.rating) === 1 ? 'star' : 'stars'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="comment-date">${this.formatCommentDate(comment.createdAt)}</div>
+                </div>
+                <div class="comment-text">${this.escapeHtml(comment.comment || '')}</div>
+            </div>
+        `).join('');
+    }
+
+    renderStars(rating) {
+        const fullStars = Math.floor(rating);
+        const emptyStars = 5 - fullStars;
+
+        let starsHtml = '';
+
+        // Full stars
+        for (let i = 0; i < fullStars; i++) {
+            starsHtml += '<svg class="star-icon filled" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>';
+        }
+
+        // Empty stars
+        for (let i = 0; i < emptyStars; i++) {
+            starsHtml += '<svg class="star-icon empty" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>';
+        }
+
+        return starsHtml;
+    }
+
+    getInitials(firstName, lastName) {
+        const first = (firstName || '').charAt(0).toUpperCase();
+        const last = (lastName || '').charAt(0).toUpperCase();
+        return first + last || 'U';
+    }
+
+    formatCommentDate(dateString) {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const now = new Date();
+        const diffTime = Math.abs(now - date);
+        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+        if (diffDays === 0) return 'Today';
+        if (diffDays === 1) return 'Yesterday';
+        if (diffDays < 7) return `${diffDays} days ago`;
+        if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+
+        return this.formatDateWithOrdinal(dateString);
     }
 
     updateFavoriteButton(isFavorited) {
@@ -328,12 +524,7 @@ class BookPage {
         }
     }
 
-    async handleRating(rating) {
-        if (!this.book) return;
-
-        this.userRating = rating;
-
-        // Update star display immediately
+    updateStarDisplay(rating) {
         const starButtons = document.querySelectorAll('.star-btn');
         starButtons.forEach((btn, index) => {
             if (index < rating) {
@@ -342,6 +533,15 @@ class BookPage {
                 btn.classList.remove('active');
             }
         });
+    }
+
+    async handleRating(rating) {
+        if (!this.book) return;
+
+        this.userRating = rating;
+
+        // Update star display immediately
+        this.updateStarDisplay(this.userRating);
 
         // Show message
         const ratingMessage = document.getElementById('rating-message');
@@ -354,7 +554,7 @@ class BookPage {
                 'Very Good - Highly recommended',
                 'Excellent - A must read!'
             ];
-            ratingMessage.textContent = messages[rating];
+            ratingMessage.textContent = messages[rating] || '';
         }
 
         // Send rating to backend
@@ -364,10 +564,10 @@ class BookPage {
             console.log('Submitting rating:', {
                 bookId: this.book.id,
                 categoryName: this.book.categoryName || this.categoryName,
-                rating: rating
+                rating: this.userRating
             });
 
-            const response = await fetch(`${this.API_BASE}/books/rate-book`, {
+            const response = await fetch(`${this.API_BASE}/ratings/rate-book`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -376,7 +576,7 @@ class BookPage {
                 body: JSON.stringify({
                     bookId: this.book.id,
                     categoryName: this.book.categoryName || this.categoryName,
-                    rating: rating
+                    rating: this.userRating
                 })
             });
 
@@ -397,7 +597,7 @@ class BookPage {
                     }
                 }
 
-                this.showToast(`You rated this book ${rating} ${rating === 1 ? 'star' : 'stars'}`, 'success');
+                this.showToast(`You rated this book ${this.userRating} ${this.userRating === 1 ? 'star' : 'stars'}`, 'success');
             } else {
                 const errorData = await response.json().catch(() => ({}));
                 console.error('Rating API error:', errorData);
@@ -406,6 +606,68 @@ class BookPage {
         } catch (error) {
             console.error('Error submitting rating:', error);
             this.showToast('Rating saved locally. Please try again later.', 'info');
+        }
+    }
+
+    async handleCommentSubmit() {
+        const commentInput = document.getElementById('comment-input');
+        if (!commentInput || !this.book) return;
+
+        const commentText = commentInput.value.trim();
+
+        // Validate comment
+        if (!commentText) {
+            this.showToast('Please write a comment', 'error');
+            return;
+        }
+
+        if (this.userRating === 0) {
+            this.showToast('Please rate the book before commenting', 'error');
+            return;
+        }
+
+        const submitBtn = document.getElementById('submit-comment-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Posting...';
+
+        try {
+            const token = sessionStorage.getItem('userToken');
+            const response = await fetch(`${this.API_BASE}/ratings/comments`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    bookId: this.book.id,
+                    categoryName: this.book.categoryName || this.categoryName,
+                    comment: commentText,
+                    rating: this.userRating
+                })
+            });
+
+            if (response.ok) {
+                this.showToast('Comment posted successfully', 'success');
+                commentInput.value = '';
+
+                // Update character counter
+                const charCounter = document.getElementById('char-counter');
+                if (charCounter) {
+                    charCounter.textContent = '0/500 characters';
+                }
+
+                // Reload comments immediately (not silent, show any errors)
+                await this.loadComments(false);
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || 'Failed to post comment');
+            }
+        } catch (error) {
+            console.error('Error posting comment:', error);
+            this.showToast('Failed to post comment. Please try again.', 'error');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Post Review';
         }
     }
 
@@ -499,6 +761,9 @@ class BookPage {
     }
 
     navigateBack() {
+        // Stop polling when leaving the page
+        this.stopCommentsPolling();
+        
         const categoryName = this.book?.categoryName || this.categoryName;
 
         if (categoryName) {
@@ -550,7 +815,7 @@ class BookPage {
             favoriteBtn.addEventListener('click', () => this.toggleFavorite());
         }
 
-        // Rating stars
+        // Rating stars - integer only, with hover feedback
         const starButtons = document.querySelectorAll('.star-btn');
         starButtons.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -558,7 +823,7 @@ class BookPage {
                 this.handleRating(rating);
             });
 
-            // Hover effect
+            // Hover effect - show visual feedback
             btn.addEventListener('mouseenter', () => {
                 const rating = parseInt(btn.getAttribute('data-rating'));
                 starButtons.forEach((b, index) => {
@@ -575,13 +840,29 @@ class BookPage {
         const ratingContainer = document.getElementById('rating-stars');
         if (ratingContainer) {
             ratingContainer.addEventListener('mouseleave', () => {
-                starButtons.forEach((btn, index) => {
-                    if (index < this.userRating) {
-                        btn.classList.add('active');
-                    } else {
-                        btn.classList.remove('active');
-                    }
-                });
+                this.updateStarDisplay(this.userRating);
+            });
+        }
+
+        // Comment submission
+        const submitCommentBtn = document.getElementById('submit-comment-btn');
+        if (submitCommentBtn) {
+            submitCommentBtn.addEventListener('click', () => this.handleCommentSubmit());
+        }
+
+        // Character count for comment
+        const commentInput = document.getElementById('comment-input');
+        const charCounter = document.getElementById('char-counter');
+        if (commentInput && charCounter) {
+            commentInput.addEventListener('input', () => {
+                const charCount = commentInput.value.length;
+                charCounter.textContent = `${charCount}/500 characters`;
+
+                if (charCount > 450) {
+                    charCounter.style.color = 'var(--warning)';
+                } else {
+                    charCounter.style.color = 'var(--text-secondary)';
+                }
             });
         }
 
@@ -616,10 +897,49 @@ class BookPage {
                 this.navigateBack();
             }
         });
+
+        // Stop polling when page is hidden/closed
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.stopCommentsPolling();
+            } else {
+                // Restart polling when page becomes visible again
+                this.stopCommentsPolling(); // Clear any existing interval
+                this.startCommentsPolling();
+                // Immediately load comments when page becomes visible
+                this.loadComments(true);
+            }
+        });
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            this.stopCommentsPolling();
+        });
+    }
+
+    getOrdinalSuffix(day) {
+        if (day > 3 && day < 21) return 'th';
+        switch (day % 10) {
+            case 1: return 'st';
+            case 2: return 'nd';
+            case 3: return 'rd';
+            default: return 'th';
+        }
+    }
+
+    formatDateWithOrdinal(dateString) {
+        if (!dateString) return 'N/A';
+
+        const date = new Date(dateString);
+        const day = date.getDate();
+        const month = date.toLocaleDateString('en-US', { month: 'short' });
+        const year = date.getFullYear();
+
+        return `${day}${this.getOrdinalSuffix(day)} ${month}, ${year}`;
     }
 
     formatDate(dateString) {
-        if (!dateString) return 'Recently';
+        if (!dateString) return 'N/A';
 
         const date = new Date(dateString);
         return date.toLocaleDateString('en-US', {

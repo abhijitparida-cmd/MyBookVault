@@ -212,7 +212,7 @@
     </main>
 </div>
 
-<!-- Book Modal -->
+<!-- Enhanced Book Modal -->
 <div id="book-modal" class="modal-overlay hidden">
     <div class="modal-content">
         <div class="modal-header">
@@ -226,42 +226,97 @@
         </div>
         <div class="modal-body">
             <form id="book-form" class="book-form">
+                <!-- Title -->
                 <div class="form-group">
-                    <label for="book-name">Book Name</label>
-                    <input type="text" id="book-name" name="name" required>
+                    <label for="book-title">
+                        Book Title <span class="required">*</span>
+                    </label>
+                    <input type="text" id="book-title" placeholder="Enter book title" required>
+                    <span id="title-error" class="error-message hidden"></span>
                 </div>
 
+                <!-- Author -->
                 <div class="form-group">
-                    <label for="book-author">Author</label>
-                    <input type="text" id="book-author" name="author" required>
+                    <label for="book-author">
+                        Author <span class="required">*</span>
+                    </label>
+                    <input type="text" id="book-author" placeholder="Enter author name" required>
+                    <span id="author-error" class="error-message hidden"></span>
                 </div>
 
+                <!-- Publisher -->
                 <div class="form-group">
-                    <label for="book-price">Price</label>
-                    <input type="number" id="book-price" name="price" step="0.01" min="0" required>
+                    <label for="book-publisher">
+                        Publisher <span class="required">*</span>
+                    </label>
+                    <input type="text" id="book-publisher" placeholder="Enter publisher name" required>
+                    <span id="publisher-error" class="error-message hidden"></span>
                 </div>
 
+                <!-- Description -->
                 <div class="form-group">
-                    <label for="book-cover">Cover Image</label>
-                    <input type="file" id="book-cover" name="coverImage" accept="image/*">
-                    <div id="cover-preview" class="file-preview hidden">
-                        <img id="cover-preview-img" src="" alt="Cover preview">
-                        <button type="button" id="remove-cover" class="remove-file">×</button>
+                    <div class="label-row">
+                        <label for="book-description">
+                            Description <span class="required">*</span>
+                        </label>
+                        <span id="word-count" class="word-count">0/200 words</span>
+                    </div>
+                    <textarea id="book-description" rows="4" placeholder="Enter book description (max 200 words)" required></textarea>
+                    <span id="description-error" class="error-message hidden"></span>
+                </div>
+
+                <div class="form-row">
+                    <!-- Price -->
+                    <div class="form-group">
+                        <label for="book-price">
+                            Price <span class="required">*</span>
+                        </label>
+                        <input type="number" id="book-price" step="0.01" min="0" placeholder="0.00" required>
+                        <span id="price-error" class="error-message hidden"></span>
+                    </div>
+
+                    <!-- Published Date -->
+                    <div class="form-group">
+                        <label for="book-published">
+                            Published Date <span class="required">*</span>
+                        </label>
+                        <input type="date" id="book-published" required>
+                        <span id="published-error" class="error-message hidden"></span>
                     </div>
                 </div>
 
+                <!-- Cover Image -->
+                <div class="form-group">
+                    <label for="book-cover">Cover Image</label>
+                    <div class="file-upload-wrapper">
+                        <div class="file-input-row">
+                            <input type="file" id="book-cover" accept="image/*">
+                            <button type="button" id="remove-cover" class="remove-file-btn hidden">×</button>
+                        </div>
+                        <div id="cover-preview" class="image-preview hidden">
+                            <img id="cover-preview-img" src="" alt="Cover preview">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Book PDF -->
                 <div class="form-group">
                     <label for="book-pdf">Book PDF</label>
-                    <input type="file" id="book-pdf" name="bookPdf" accept=".pdf">
-                    <div id="pdf-preview" class="file-preview hidden">
-                        <div class="pdf-preview-content">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <div class="file-upload-wrapper">
+                        <div class="file-input-row">
+                            <input type="file" id="book-pdf" accept=".pdf">
+                            <button type="button" id="remove-pdf" class="remove-file-btn hidden">×</button>
+                        </div>
+                        <div id="pdf-preview" class="pdf-preview hidden">
+                            <svg class="pdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
                                 <polyline points="14,2 14,8 20,8"/>
                             </svg>
-                            <span id="pdf-name">PDF File</span>
+                            <div class="pdf-info">
+                                <span id="pdf-name" class="pdf-name">PDF File</span>
+                                <span class="pdf-status">✓ Selected</span>
+                            </div>
                         </div>
-                        <button type="button" id="remove-pdf" class="remove-file">×</button>
                     </div>
                 </div>
             </form>
@@ -314,7 +369,7 @@
             </button>
         </div>
         <div class="modal-body">
-            <p>Are you sure you want to log out? You'll need to sign in again to access your dashboard.</p>
+            <p>Are you sure you want to logout? You'll need to sign in again to access your dashboard.</p>
         </div>
         <div class="modal-footer">
             <button id="logout-modal-cancel" class="btn btn-secondary">Cancel</button>

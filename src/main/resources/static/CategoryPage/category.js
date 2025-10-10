@@ -1,3 +1,5 @@
+// Category Page JavaScript - BookVault
+
 class CategoryPage {
     constructor() {
         this.API_BASE = 'http://localhost:8080/api/v1';
@@ -41,7 +43,6 @@ class CategoryPage {
 
     async loadUserData() {
         try {
-            // Get user data from sessionStorage (same as dashboard.js)
             const userDataString = sessionStorage.getItem('userData');
             const token = sessionStorage.getItem('userToken');
 
@@ -50,15 +51,10 @@ class CategoryPage {
             }
 
             this.userData = JSON.parse(userDataString);
-
-            // Set user name and tenure (same as dashboard.js)
             this.userName = `${this.userData.firstName} ${this.userData.lastName}`;
             this.userTenure = `Member since ${new Date(this.userData.createdAt || Date.now()).getFullYear()}`;
 
-            // Load profile picture from sessionStorage or API (same as dashboard.js)
             await this.loadProfilePicture();
-
-            // Update user info in UI
             this.updateUserInfo();
 
         } catch (error) {
@@ -71,7 +67,6 @@ class CategoryPage {
 
     async loadProfilePicture() {
         try {
-            // First try to get from sessionStorage
             const cachedProfilePic = sessionStorage.getItem('profilePic');
             if (cachedProfilePic) {
                 this.profilePicUrl = cachedProfilePic;
@@ -79,7 +74,6 @@ class CategoryPage {
                 return;
             }
 
-            // If not cached, fetch from API (same as dashboard.js)
             const response = await fetch(`${this.API_BASE}/image/get-profile-pic`, {
                 method: 'POST',
                 headers: {
@@ -93,8 +87,6 @@ class CategoryPage {
 
             if (response.ok) {
                 const blob = await response.blob();
-
-                // Convert blob → Base64 (same as dashboard.js)
                 const base64data = await new Promise((resolve, reject) => {
                     const reader = new FileReader();
                     reader.onloadend = () => resolve(reader.result);
@@ -102,10 +94,8 @@ class CategoryPage {
                     reader.readAsDataURL(blob);
                 });
 
-                // Save to sessionStorage
                 sessionStorage.setItem('profilePic', base64data);
                 this.profilePicUrl = base64data;
-
                 this.updateUserAvatar();
             } else {
                 this.setDefaultAvatar();
@@ -179,7 +169,7 @@ class CategoryPage {
     async loadCategoryFromURL() {
         const urlParams = new URLSearchParams(window.location.search);
         const categoryName = urlParams.get('category');
-        const bookId = urlParams.get('bookId'); // <-- get bookId
+        const bookId = urlParams.get('bookId');
 
         if (!categoryName) {
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
@@ -198,15 +188,14 @@ class CategoryPage {
 
         this.updateCategoryDisplay();
 
-        // If a bookId is in URL, open the book after loading books
         if (bookId) {
-            await this.loadBooks(); // ensure books are loaded
+            await this.loadBooks();
             const bookToOpen = this.books.find(b => b.id == bookId);
             if (bookToOpen) {
                 this.handleBookClick(bookToOpen);
             }
         } else {
-            await this.loadBooks(); // load books normally
+            await this.loadBooks();
         }
     }
 
@@ -223,10 +212,8 @@ class CategoryPage {
             searchInput.placeholder = `Search books in ${this.currentCategory.name}...`;
         }
 
-        // Update page title
         document.title = `BookVault - ${this.currentCategory.name}`;
 
-        // Update sidebar category name
         const currentCategoryName = document.getElementById('current-category-name');
         if (currentCategoryName) {
             currentCategoryName.textContent = this.currentCategory.name;
@@ -252,7 +239,6 @@ class CategoryPage {
             }
 
             const data = await response.json();
-            // Map backend BooksDto to frontend format
             this.books = (data.books || []).map(book => this.mapBookFromDto(book));
             this.filteredBooks = [...this.books];
 
@@ -267,7 +253,6 @@ class CategoryPage {
             this.renderBooks();
             this.updateBookCount();
 
-            // Show error but don't break the page
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
                 window.GlobalUtils.showNotification('Unable to fetch books from server', 'error');
             }
@@ -278,11 +263,12 @@ class CategoryPage {
         return {
             id: bookDto.bookId,
             name: bookDto.title,
+            title: bookDto.title,
             author: bookDto.author,
             publisher: bookDto.publisher,
-            published: bookDto.published,
             description: bookDto.description,
             price: bookDto.price,
+            published: bookDto.published,
             rating: bookDto.rating,
             coverImage: bookDto.base64CoverBookImage,
             bookPdf: bookDto.base64Pdf,
@@ -291,7 +277,7 @@ class CategoryPage {
             uploadedBy: bookDto.userDto?.firstName ?
                 `${bookDto.userDto.firstName} ${bookDto.userDto.lastName}`.trim() :
                 'Unknown',
-            isFavorited: false // Will be updated by loadUserFavorites
+            isFavorited: false
         };
     }
 
@@ -322,7 +308,6 @@ class CategoryPage {
                     book.isFavorited = favoriteBookIds.includes(book.id);
                 });
 
-                // refresh filteredBooks so UI updates
                 this.filteredBooks = [...this.books];
             }
         } catch (error) {
@@ -336,10 +321,8 @@ class CategoryPage {
 
         if (!booksGrid) return;
 
-        // Clear existing content
         booksGrid.innerHTML = '';
 
-        // Add admin's add book card first if admin
         if (this.userData && this.userData.role === 'ADMIN') {
             const addBookCard = this.createAddBookCard();
             booksGrid.appendChild(addBookCard);
@@ -393,7 +376,6 @@ class CategoryPage {
         card.className = 'book-card';
         card.setAttribute('data-book-id', book.id);
 
-        // Handle BLOB/Base64 image
         const coverImageUrl = book.coverImage ?
             (book.coverImage.startsWith('data:') ? book.coverImage : `data:image/jpeg;base64,${book.coverImage}`) : '';
 
@@ -447,14 +429,12 @@ class CategoryPage {
             </div>
         `;
 
-        // Add click event for opening book
         card.addEventListener('click', (e) => {
             if (!e.target.closest('.book-action-btn')) {
                 this.handleBookClick(book);
             }
         });
 
-        // Add event listeners for action buttons
         card.querySelectorAll('.book-action-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -504,7 +484,8 @@ class CategoryPage {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    bookId: bookId
+                    bookId: bookId,
+                    categoryName: this.currentCategory.name
                 })
             });
 
@@ -563,17 +544,13 @@ class CategoryPage {
             deleteSpinner.classList.remove('hidden');
 
             const token = sessionStorage.getItem('userToken');
-            const response = await fetch(`${this.API_BASE}/books/delete-book`, {
-                method: 'DELETE',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    bookId: bookId,
-                    categoryName: this.currentCategory.name
-                })
+            const response = await fetch(`${this.API_BASE}/books/delete-book?bookId=${bookId}&categoryName=${this.currentCategory.name}`, {
+                 method: 'DELETE',
+                 headers: {
+                     'Authorization': `Bearer ${token}`,
+                 }
             });
+
 
             if (response.ok) {
                 this.books = this.books.filter(b => b.id != bookId);
@@ -602,12 +579,12 @@ class CategoryPage {
     }
 
     showBookModal(book = null) {
+        this.editingBook = book;
+        
         const modal = document.getElementById('book-modal');
         const modalTitle = document.getElementById('modal-title');
         const saveText = document.getElementById('save-text');
         const form = document.getElementById('book-form');
-
-        this.editingBook = book;
 
         if (book) {
             modalTitle.textContent = 'Edit Book';
@@ -618,47 +595,49 @@ class CategoryPage {
             saveText.textContent = 'Add Book';
             form.reset();
             this.clearPreviews();
+            this.clearErrors();
         }
 
         modal.classList.remove('hidden');
     }
 
     populateBookForm(book) {
-        document.getElementById('book-name').value = book.name || '';
+        document.getElementById('book-title').value = book.name || book.title || '';
         document.getElementById('book-author').value = book.author || '';
+        document.getElementById('book-publisher').value = book.publisher || '';
+        document.getElementById('book-description').value = book.description || '';
         document.getElementById('book-price').value = book.price || '';
 
+        if (book.published) {
+            const date = new Date(book.published);
+            const formattedDate = date.toISOString().split('T')[0];
+            document.getElementById('book-published').value = formattedDate;
+        }
+
         if (book.coverImage) {
-            const coverPreview = document.getElementById('cover-preview');
-            const coverPreviewImg = document.getElementById('cover-preview-img');
-
             const imageUrl = book.coverImage.startsWith('data:') ? book.coverImage : `data:image/jpeg;base64,${book.coverImage}`;
-            coverPreviewImg.src = imageUrl;
-            coverPreview.classList.remove('hidden');
+            document.getElementById('cover-preview-img').src = imageUrl;
+            document.getElementById('cover-preview').classList.remove('hidden');
+            document.getElementById('remove-cover').classList.remove('hidden');
         }
 
-        if (book.base64Pdf) {
-            const pdfPreview = document.getElementById('pdf-preview');
-            const pdfName = document.getElementById('pdf-name');
-            const pdfStatus = document.getElementById('pdf-status');
-
-            pdfName.textContent = 'PDF Available';
-            pdfStatus.className = 'pdf-status success';
-            pdfStatus.textContent = '✓ PDF Uploaded';
-            pdfPreview.classList.remove('hidden');
+        if (book.bookPdf || book.base64Pdf) {
+            document.getElementById('pdf-name').textContent = 'Existing PDF file';
+            document.getElementById('pdf-preview').classList.remove('hidden');
+            document.getElementById('remove-pdf').classList.remove('hidden');
         }
+
+        this.updateWordCount({ target: document.getElementById('book-description') });
     }
 
     async saveBook() {
+        if (!this.validateForm()) {
+            return;
+        }
+
         const saveBtn = document.getElementById('modal-save');
         const saveText = document.getElementById('save-text');
         const saveSpinner = document.getElementById('save-spinner');
-        const form = document.getElementById('book-form');
-
-        if (!form.checkValidity()) {
-            form.reportValidity();
-            return;
-        }
 
         try {
             saveBtn.disabled = true;
@@ -666,10 +645,15 @@ class CategoryPage {
             saveSpinner.classList.remove('hidden');
 
             const formData = new FormData();
-            formData.append('title', document.getElementById('book-name').value);
+            formData.append('title', document.getElementById('book-title').value);
             formData.append('author', document.getElementById('book-author').value);
+            formData.append('publisher', document.getElementById('book-publisher').value);
+            formData.append('description', document.getElementById('book-description').value);
             formData.append('price', document.getElementById('book-price').value);
             formData.append('categoryName', this.currentCategory.name);
+
+            const publishedDate = document.getElementById('book-published').value;
+            formData.append('published', this.formatDateTimeForBackend(publishedDate));
 
             if (this.editingBook) {
                 formData.append('bookId', this.editingBook.id);
@@ -692,7 +676,6 @@ class CategoryPage {
                 method: this.editingBook ? 'PUT' : 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`
-                    // Don't set Content-Type for FormData
                 },
                 body: formData
             });
@@ -733,6 +716,137 @@ class CategoryPage {
             saveText.textContent = this.editingBook ? 'Update Book' : 'Add Book';
             saveSpinner.classList.add('hidden');
         }
+    }
+
+    validateForm() {
+        this.clearErrors();
+        let isValid = true;
+
+        const title = document.getElementById('book-title').value.trim();
+        const author = document.getElementById('book-author').value.trim();
+        const publisher = document.getElementById('book-publisher').value.trim();
+        const description = document.getElementById('book-description').value.trim();
+        const price = document.getElementById('book-price').value;
+        const published = document.getElementById('book-published').value;
+
+        if (!title) {
+            this.showError('title', 'Title is required');
+            isValid = false;
+        }
+
+        if (!author) {
+            this.showError('author', 'Author is required');
+            isValid = false;
+        }
+
+        if (!publisher) {
+            this.showError('publisher', 'Publisher is required');
+            isValid = false;
+        }
+
+        if (!description) {
+            this.showError('description', 'Description is required');
+            isValid = false;
+        } else {
+            const words = description.split(/\s+/).filter(w => w.length > 0);
+            if (words.length > 50) {
+                this.showError('description', 'Description must not exceed 50 words');
+                isValid = false;
+            }
+        }
+
+        if (!price || parseFloat(price) <= 0) {
+            this.showError('price', 'Valid price is required');
+            isValid = false;
+        }
+
+        if (!published) {
+            this.showError('published', 'Publication date is required');
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    showError(field, message) {
+        const input = document.getElementById(`book-${field}`);
+        const error = document.getElementById(`${field}-error`);
+        
+        input?.classList.add('error');
+        if (error) {
+            error.textContent = message;
+            error.classList.remove('hidden');
+        }
+    }
+
+    clearErrors() {
+        document.querySelectorAll('.error-message').forEach(el => {
+            el.classList.add('hidden');
+            el.textContent = '';
+        });
+        document.querySelectorAll('input, textarea').forEach(el => {
+            el.classList.remove('error');
+        });
+    }
+
+    formatDateTimeForBackend(dateString) {
+        const date = new Date(dateString);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const seconds = String(date.getSeconds()).padStart(2, '0');
+        
+        return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+    }
+
+    updateWordCount(e) {
+        const text = e.target.value.trim();
+        const words = text ? text.split(/\s+/).filter(w => w.length > 0) : [];
+        const count = words.length;
+        const wordCountEl = document.getElementById('word-count');
+        
+        wordCountEl.textContent = `${count}/200 words`;
+        if (count > 200) {
+            wordCountEl.classList.add('error');
+        } else {
+            wordCountEl.classList.remove('error');
+        }
+    }
+
+    handleCoverChange(e) {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('cover-preview-img').src = e.target.result;
+                document.getElementById('cover-preview').classList.remove('hidden');
+                document.getElementById('remove-cover').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    handlePdfChange(e) {
+        const file = e.target.files?.[0];
+        if (file) {
+            document.getElementById('pdf-name').textContent = file.name;
+            document.getElementById('pdf-preview').classList.remove('hidden');
+            document.getElementById('remove-pdf').classList.remove('hidden');
+        }
+    }
+
+    removeCover() {
+        document.getElementById('book-cover').value = '';
+        document.getElementById('cover-preview').classList.add('hidden');
+        document.getElementById('remove-cover').classList.add('hidden');
+    }
+
+    removePdf() {
+        document.getElementById('book-pdf').value = '';
+        document.getElementById('pdf-preview').classList.add('hidden');
+        document.getElementById('remove-pdf').classList.add('hidden');
     }
 
     async performSearch(query) {
@@ -776,7 +890,6 @@ class CategoryPage {
         const dropdown = document.getElementById('search-dropdown');
         const content = document.getElementById('search-dropdown-content');
 
-        // Clear existing content
         content.innerHTML = '';
 
         if (results.length === 0) {
@@ -797,7 +910,6 @@ class CategoryPage {
                 const item = document.createElement('div');
                 item.className = 'search-result-item';
 
-                // Cover image handling
                 const coverImageUrl = book.coverImage
                     ? (book.coverImage.startsWith('data:') ? book.coverImage : `data:image/jpeg;base64,${book.coverImage}`)
                     : null;
@@ -816,7 +928,6 @@ class CategoryPage {
                     <div class="search-result-price">$${parseFloat(book.price).toFixed(2)}</div>
                 `;
 
-                // Click opens book
                 item.addEventListener('click', () => {
                     this.handleBookClick(book);
                     this.hideSearchDropdown();
@@ -837,7 +948,6 @@ class CategoryPage {
     }
 
     setupNavigation() {
-        // Back to dashboard navigation
         const categoriesBreadcrumb = document.getElementById('categories-breadcrumb');
         if (categoriesBreadcrumb) {
             categoriesBreadcrumb.addEventListener('click', () => {
@@ -845,7 +955,6 @@ class CategoryPage {
             });
         }
 
-        // Create breadcrumb navigation
         this.updateBreadcrumb();
     }
 
@@ -874,7 +983,6 @@ class CategoryPage {
                 </div>
             `;
 
-            // Re-add click handler for categories breadcrumb
             const updatedCategoriesBreadcrumb = document.getElementById('categories-breadcrumb');
             if (updatedCategoriesBreadcrumb) {
                 updatedCategoriesBreadcrumb.addEventListener('click', () => {
@@ -938,13 +1046,21 @@ class CategoryPage {
     clearPreviews() {
         const coverPreview = document.getElementById('cover-preview');
         const pdfPreview = document.getElementById('pdf-preview');
+        const removeCoverBtn = document.getElementById('remove-cover');
+        const removePdfBtn = document.getElementById('remove-pdf');
+        const wordCount = document.getElementById('word-count');
 
         if (coverPreview) coverPreview.classList.add('hidden');
         if (pdfPreview) pdfPreview.classList.add('hidden');
+        if (removeCoverBtn) removeCoverBtn.classList.add('hidden');
+        if (removePdfBtn) removePdfBtn.classList.add('hidden');
+        if (wordCount) {
+            wordCount.textContent = '0/200 words';
+            wordCount.classList.remove('error');
+        }
     }
 
     initializeTheme() {
-        // Theme is handled by global.js (same as dashboard.js)
         const themeToggle = document.getElementById('theme-toggle');
         if (themeToggle && window.GlobalUtils) {
             themeToggle.addEventListener('click', () => {
@@ -966,7 +1082,6 @@ class CategoryPage {
                 .then(html => {
                     sidebarContainer.innerHTML = html;
 
-                    // Update category name in sidebar
                     setTimeout(() => {
                         if (window.categorySidebar) {
                             window.categorySidebar.updateCategoryInfo(this.currentCategory.name, this.currentCategory.description);
@@ -980,15 +1095,10 @@ class CategoryPage {
     }
 
     initializeEventListeners() {
-        // Search functionality
         this.setupSearchListeners();
-        // Modal controls
         this.setupModalListeners();
-        // File input previews
         this.setupFilePreviewListeners();
-        // Navigation
         this.setupNavigationListeners();
-        // Global event listeners
         this.setupGlobalListeners();
     }
 
@@ -1031,7 +1141,6 @@ class CategoryPage {
     }
 
     setupModalListeners() {
-        // Add book buttons
         const addBookBtn = document.getElementById('add-book-btn');
         const emptyAddBookBtn = document.getElementById('empty-add-book-btn');
 
@@ -1039,7 +1148,6 @@ class CategoryPage {
             btn?.addEventListener('click', () => this.showBookModal());
         });
 
-        // Book modal controls
         const modalClose = document.getElementById('modal-close');
         const modalCancel = document.getElementById('modal-cancel');
         const modalSave = document.getElementById('modal-save');
@@ -1048,14 +1156,12 @@ class CategoryPage {
         modalCancel?.addEventListener('click', () => this.hideBookModal());
         modalSave?.addEventListener('click', () => this.saveBook());
 
-        // Delete modal controls
         const deleteModalClose = document.getElementById('delete-modal-close');
         const deleteCancel = document.getElementById('delete-cancel');
 
         deleteModalClose?.addEventListener('click', () => this.hideDeleteModal());
         deleteCancel?.addEventListener('click', () => this.hideDeleteModal());
 
-        // Logout modal
         const logoutModalClose = document.getElementById('logout-modal-close');
         const logoutModalCancel = document.getElementById('logout-modal-cancel');
         const logoutModalConfirm = document.getElementById('logout-modal-confirm');
@@ -1068,25 +1174,25 @@ class CategoryPage {
     setupFilePreviewListeners() {
         const coverInput = document.getElementById('book-cover');
         const pdfInput = document.getElementById('book-pdf');
+        const descriptionInput = document.getElementById('book-description');
 
-        coverInput?.addEventListener('change', (e) => this.handleCoverImageChange(e));
+        coverInput?.addEventListener('change', (e) => this.handleCoverChange(e));
         pdfInput?.addEventListener('change', (e) => this.handlePdfChange(e));
+        descriptionInput?.addEventListener('input', (e) => this.updateWordCount(e));
 
         const removeCover = document.getElementById('remove-cover');
         const removePdf = document.getElementById('remove-pdf');
 
-        removeCover?.addEventListener('click', () => this.removeCoverPreview());
-        removePdf?.addEventListener('click', () => this.removePdfPreview());
+        removeCover?.addEventListener('click', () => this.removeCover());
+        removePdf?.addEventListener('click', () => this.removePdf());
     }
 
     setupNavigationListeners() {
-        // Logout functionality
         const logoutBtns = document.querySelectorAll('#logout-header-btn, #logout-sidebar-btn');
         logoutBtns.forEach(btn => {
             btn?.addEventListener('click', () => this.showLogoutModal());
         });
 
-        // Mobile menu toggle
         const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
         mobileMenuToggle?.addEventListener('click', () => {
             if (window.categorySidebar) {
@@ -1103,7 +1209,6 @@ class CategoryPage {
     }
 
     setupGlobalListeners() {
-        // Click outside search dropdown to close
         document.addEventListener('click', (e) => {
             const searchContainer = document.querySelector('.search-container');
             if (!searchContainer?.contains(e.target) && this.searchDropdownVisible) {
@@ -1111,7 +1216,6 @@ class CategoryPage {
             }
         });
 
-        // ESC key handling
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if (this.searchDropdownVisible) {
@@ -1120,7 +1224,6 @@ class CategoryPage {
             }
         });
 
-        // Sidebar state changes
         document.addEventListener('sidebarStateChanged', (e) => {
             const { collapsed } = e.detail;
             const expandBtn = document.getElementById('sidebar-expand-btn');
@@ -1132,51 +1235,6 @@ class CategoryPage {
                 }
             }
         });
-    }
-
-    handleCoverImageChange(e) {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const coverPreview = document.getElementById('cover-preview');
-                const coverPreviewImg = document.getElementById('cover-preview-img');
-
-                coverPreviewImg.src = e.target.result;
-                coverPreview.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
-        }
-    }
-
-    handlePdfChange(e) {
-        const file = e.target.files[0];
-        if (file) {
-            const pdfPreview = document.getElementById('pdf-preview');
-            const pdfName = document.getElementById('pdf-name');
-            const pdfStatus = document.getElementById('pdf-status');
-
-            pdfName.textContent = file.name;
-            pdfStatus.className = 'pdf-status success';
-            pdfStatus.textContent = '✓ PDF Selected';
-            pdfPreview.classList.remove('hidden');
-        }
-    }
-
-    removeCoverPreview() {
-        const coverInput = document.getElementById('book-cover');
-        const coverPreview = document.getElementById('cover-preview');
-
-        coverInput.value = '';
-        coverPreview.classList.add('hidden');
-    }
-
-    removePdfPreview() {
-        const pdfInput = document.getElementById('book-pdf');
-        const pdfPreview = document.getElementById('pdf-preview');
-
-        pdfInput.value = '';
-        pdfPreview.classList.add('hidden');
     }
 
     showLogoutModal() {
@@ -1196,10 +1254,8 @@ class CategoryPage {
             window.GlobalUtils.showNotification('Logging out...', 'info');
         }
 
-        // Clear session storage (same as dashboard.js)
         sessionStorage.clear();
 
-        // Redirect to sign in page
         setTimeout(() => {
             window.location.href = '../SignInPage/signIn.html';
         }, 1000);
@@ -1228,24 +1284,21 @@ class CategoryPage {
     }
 }
 
-// Global function for category navigation (used by dashboard)
+// Global functions
 window.navigateToCategory = function(categoryName) {
     if (!categoryName) {
         console.error('Category name is required');
         return;
     }
 
-    // Show loading notification
     if (window.GlobalUtils && window.GlobalUtils.showNotification) {
         window.GlobalUtils.showNotification(`Loading ${categoryName} books...`, 'info');
     }
 
-    // Navigate to category page with category parameter
     const categoryUrl = `category.html?category=${encodeURIComponent(categoryName)}`;
     window.location.href = categoryUrl;
 };
 
-// Create breadcrumb for category pages (used by dashboard.js)
 window.createCategoryBreadcrumb = function(categoryName) {
     const breadcrumb = document.querySelector('.breadcrumb');
     if (breadcrumb) {
