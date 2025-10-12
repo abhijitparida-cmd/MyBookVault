@@ -1,7 +1,6 @@
 package com.MybookVault.payload;
 
 
-import com.MybookVault.entity.User;
 import lombok.*;
 
 import java.time.LocalDateTime;

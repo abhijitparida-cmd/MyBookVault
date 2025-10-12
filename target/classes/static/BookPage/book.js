@@ -1,7 +1,3 @@
-/**
- * BookVault - Book Page JavaScript
- * Handles book data loading, interactions, and API calls
- */
 
 class BookPage {
     constructor() {
@@ -401,24 +397,35 @@ class BookPage {
             return;
         }
 
-        commentsContainer.innerHTML = this.comments.map(comment => `
-            <div class="comment-card">
-                <div class="comment-header">
-                    <div class="comment-user">
-                        <div class="user-avatar">${this.getInitials(comment.firstName, comment.lastName)}</div>
-                        <div class="user-details">
-                            <div class="user-name">${this.escapeHtml(comment.firstName)} ${this.escapeHtml(comment.lastName)}</div>
-                            <div class="comment-rating">
-                                ${this.renderStars(parseInt(comment.rating || 0))}
-                                <span class="rating-number">${parseInt(comment.rating || 0)} ${parseInt(comment.rating) === 1 ? 'star' : 'stars'}</span>
+        commentsContainer.innerHTML = this.comments.map(comment => {
+            const firstName = comment.userDto?.firstName || 'Unknown';
+            const lastName = comment.userDto?.lastName || '';
+            const profileImage = comment.userDto?.profileImage;
+            const contentType = comment.userDto?.contentType || 'image/png';
+
+            const avatarHtml = profileImage
+                ? `<img src="data:${contentType};base64,${profileImage}" alt="User Avatar" class="user-avatar-img"/>`
+                : `<div class="user-avatar">${this.getInitials(firstName, lastName)}</div>`;
+
+            return `
+                <div class="comment-card">
+                    <div class="comment-header">
+                        <div class="comment-user">
+                            ${avatarHtml}
+                            <div class="user-details">
+                                <div class="user-name">${this.escapeHtml(firstName)} ${this.escapeHtml(lastName)}</div>
+                                <div class="comment-rating">
+                                    ${this.renderStars(parseInt(comment.rating || 0))}
+                                    <span class="rating-number">${parseInt(comment.rating || 0)} ${parseInt(comment.rating) === 1 ? 'star' : 'stars'}</span>
+                                </div>
                             </div>
                         </div>
+                        <div class="comment-date">${this.formatCommentDate(comment.createdAt)}</div>
                     </div>
-                    <div class="comment-date">${this.formatCommentDate(comment.createdAt)}</div>
+                    <div class="comment-text">${this.escapeHtml(comment.comment || '')}</div>
                 </div>
-                <div class="comment-text">${this.escapeHtml(comment.comment || '')}</div>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     }
 
     renderStars(rating) {

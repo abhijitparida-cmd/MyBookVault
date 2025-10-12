@@ -3,6 +3,7 @@ package com.MybookVault.service;
 import com.MybookVault.entity.Rating;
 import com.MybookVault.entity.User;
 import com.MybookVault.entity.books.*;
+import com.MybookVault.repository.ProfilePicRepository;
 import com.MybookVault.repository.RatingRepository;
 import com.MybookVault.repository.booksRepository.*;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ public class BookRatingService {
     private final StoriesRepository storiesRepository;
 
     private final RatingRepository ratingRepository;
+    private final ProfilePicRepository profilePicRepository;
 
     public BookRatingService(BiographyRepository biographyRepository,
                              ComicsRepository comicsRepository,
@@ -42,7 +44,8 @@ public class BookRatingService {
                              RomanceRepository romanceRepository,
                              ScienceFictionRepository scienceFictionRepository,
                              SelfHelpRepository selfHelpRepository,
-                             StoriesRepository storiesRepository, RatingRepository ratingRepository) {
+                             StoriesRepository storiesRepository, RatingRepository ratingRepository,
+                             ProfilePicRepository profilePicRepository) {
         this.biographyRepository = biographyRepository;
         this.comicsRepository = comicsRepository;
         this.fantasyRepository = fantasyRepository;
@@ -56,6 +59,7 @@ public class BookRatingService {
         this.selfHelpRepository = selfHelpRepository;
         this.storiesRepository = storiesRepository;
         this.ratingRepository = ratingRepository;
+        this.profilePicRepository = profilePicRepository;
     }
 
     // ============================ UPDATE BOOK RATING  ==============================
@@ -666,12 +670,11 @@ public class BookRatingService {
         }
     }
 
-    // ============================= GET BOOK COMMENTS ===============================
-
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getComments(Long bookId, String categoryName) {
-        if (bookId == null || categoryName == null)
+        if (bookId == null || categoryName == null) {
             throw new IllegalArgumentException("Book ID and category name cannot be null");
+        }
 
         String normalized = categoryName.trim().toLowerCase().replace("_", " ");
         List<Rating> ratings;
@@ -716,15 +719,32 @@ public class BookRatingService {
             default -> throw new IllegalArgumentException("Unknown category: " + categoryName);
         }
 
-        // Convert list of Rating entities to simple map objects for JSON response
         return ratings.stream()
                 .filter(r -> r.getComments() != null && !r.getComments().isBlank())
-                .map(r -> Map.<String, Object>of(
-                        "user", r.getUser().getUsername(),
-                        "comment", r.getComments(),
-                        "rating", r.getRating(),
-                        "createdAt", r.getCreatedAt() != null ? r.getCreatedAt().toString() : null
-                ))
+                .map(r -> {
+                    // Fetch user profile pic
+                    var pic = profilePicRepository.findByUser(r.getUser()).orElse(null);
+                    String avatarBase64 = null;
+                    String avatarType = "image/png";
+
+                    if (pic != null && pic.getImage() != null) {
+                        avatarBase64 = java.util.Base64.getEncoder().encodeToString(pic.getImage());
+                        avatarType = pic.getContentType() != null ? pic.getContentType() : "image/png";
+                    }
+
+                    return Map.<String, Object>of(
+                            "userDto", Map.of(
+                                    "username", r.getUser().getUsername(),
+                                    "firstName", r.getUser().getFirstName(),
+                                    "lastName", r.getUser().getLastName(),
+                                    "profileImage", avatarBase64,
+                                    "contentType", avatarType
+                            ),
+                            "comment", r.getComments(),
+                            "rating", r.getRating(),
+                            "createdAt", r.getCreatedAt() != null ? r.getCreatedAt().toString() : null
+                    );
+                })
                 .toList();
     }
 }
