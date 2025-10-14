@@ -670,6 +670,8 @@ public class BookRatingService {
         }
     }
 
+    // ============================= GET BOOK COMMENTS ===============================
+
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getComments(Long bookId, String categoryName) {
         if (bookId == null || categoryName == null) {

@@ -666,7 +666,7 @@ public class BooksService {
         return null;
     }
 
-    // ============================ BUILD DTO METHOD ============================
+    // ============================== BUILD DTO METHOD ====================================
 
     private BooksDto buildDto(Long id, String title, String author, String publisher, LocalDateTime published,
                               String description, double price, double rating,

@@ -1,5 +1,6 @@
 package com.MybookVault.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -31,9 +32,9 @@ public class ProfilePic {
     @Column(name = "isDeleted")
     private Boolean isDeleted;
 
-    // ✅ One-to-One mapping with unique FK
     @OneToOne
     @JoinColumn(name = "user_id", nullable = false, unique = true)
+    @JsonIgnore
     private User user;
 
     @PrePersist
