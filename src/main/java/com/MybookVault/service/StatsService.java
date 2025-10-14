@@ -47,10 +47,24 @@ public class StatsService {
         categoriesService.refreshCategoryCountsAndRatings();
 
         long activeReaders = userRepository.countByIsDeletedFalse();
-        long booksAvailable = categoriesRepository.sumAllActiveBooks();
 
-        double totalRatingSum = categoriesRepository.sumAllActiveBooks();
-        double globalAvgRating = booksAvailable > 0 ? totalRatingSum / booksAvailable : 0.0;
+        Long booksAvailableLong = categoriesRepository.sumAllActiveBooks();
+        long booksAvailable = booksAvailableLong != null ? booksAvailableLong : 0L;
+
+        Double weightedRatingSum = categoriesRepository.sumWeightedRatings();
+        double weightedSum = weightedRatingSum != null ? weightedRatingSum : 0.0;
+
+        double globalAvgRating = 0.0;
+        if (booksAvailable > 0) {
+            globalAvgRating = weightedSum / (double) booksAvailable;
+        } else {
+            // fallback - if you prefer simple category-average when no books
+            Double simpleAvg = categoriesRepository.findAverageOfAllActiveCategories();
+            globalAvgRating = simpleAvg != null ? simpleAvg : 0.0;
+        }
+
+        // ✅ Round to 1 decimal place (e.g., 3.4)
+        globalAvgRating = Math.round(globalAvgRating * 10.0) / 10.0;
 
         Stats stats = statsRepository.findById(1L).orElse(new Stats());
         stats.setActiveReaders(activeReaders);

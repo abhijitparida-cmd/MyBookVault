@@ -348,13 +348,13 @@ class BookPage {
             if (response.ok) {
                 const data = await response.json();
                 const newComments = data.comments || [];
-                
+
                 // Check if there are new comments
                 const hasNewComments = !silent && newComments.length > this.comments.length;
-                
+
                 this.comments = newComments;
                 this.displayComments();
-                
+
                 // Show notification if new comments were added by other users
                 if (hasNewComments && !silent) {
                     console.log('New comments detected');
@@ -770,7 +770,7 @@ class BookPage {
     navigateBack() {
         // Stop polling when leaving the page
         this.stopCommentsPolling();
-        
+
         const categoryName = this.book?.categoryName || this.categoryName;
 
         if (categoryName) {
@@ -863,9 +863,9 @@ class BookPage {
         if (commentInput && charCounter) {
             commentInput.addEventListener('input', () => {
                 const charCount = commentInput.value.length;
-                charCounter.textContent = `${charCount}/500 characters`;
+                charCounter.textContent = `${charCount}/50 characters`;
 
-                if (charCount > 450) {
+                if (charCount > 50) {
                     charCounter.style.color = 'var(--warning)';
                 } else {
                     charCounter.style.color = 'var(--text-secondary)';

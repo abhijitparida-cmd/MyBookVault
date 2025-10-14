@@ -995,25 +995,34 @@ body {
 }
 
 .user-avatar {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-hover) 100%);
-    color: #ffffff;
+    width: 2.25rem;          /* slightly smaller for better alignment */
+    height: 2.25rem;
+    font-size: 0.875rem;
     display: flex;
     align-items: center;
     justify-content: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-hover) 100%);
+    color: #ffffff;
     font-weight: 600;
-    font-size: 0.875rem;
+    flex-shrink: 0;           /* prevent shrinking */
+}
+
+.user-avatar-img {
+    width: 2.25rem;           /* match initials size */
+    height: 2.25rem;
+    border-radius: 50%;       /* circular */
+    object-fit: cover;        /* crop image properly */
+    display: block;
     flex-shrink: 0;
 }
 
 .user-details {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    justify-content: center;  /* vertically center next to avatar */
+    gap: 0.25rem;
 }
-
 .user-name {
     font-weight: 600;
     color: var(--text-primary);
@@ -1188,10 +1197,13 @@ body {
     }
 
     .comment-user {
+        display: flex;
+        align-items: center;      /* vertically center with name & rating */
         gap: 0.75rem;
     }
 
-    .user-avatar {
+    .user-avatar,
+    .user-avatar-img {
         width: 2rem;
         height: 2rem;
         font-size: 0.75rem;
