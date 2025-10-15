@@ -1,4 +1,3 @@
-
 class BookPage {
     constructor() {
         this.API_BASE = 'http://localhost:8080/api/v1';
@@ -117,6 +116,7 @@ class BookPage {
             price: parseFloat(bookDto.price),
             rating: bookDto.rating || 0,
             coverImage: bookDto.base64CoverBookImage || bookDto.coverImage,
+            pdfData: bookDto.base64Pdf,
             description: bookDto.description || `Discover "${bookDto.title || bookDto.name}" by ${bookDto.author}. A captivating read that will transport you to new worlds.`,
             categoryName: bookDto.categoryName || this.categoryName,
             uploadedBy: bookDto.userDto?.firstName
@@ -238,13 +238,13 @@ class BookPage {
         const discountBadge = document.getElementById('discount-badge');
 
         if (priceElement) {
-            priceElement.textContent = `$${this.book.price.toFixed(2)}`;
+            priceElement.textContent = `₹${this.book.price.toFixed(2)}`;
         }
 
-        // Show original price (17% higher)
+        // Show original price (20% higher)
         if (originalPriceElement && discountBadge) {
             const originalPrice = this.book.price * 1.20;
-            originalPriceElement.textContent = `$${originalPrice.toFixed(2)}`;
+            originalPriceElement.textContent = `₹${originalPrice.toFixed(2)}`;
             originalPriceElement.classList.remove('hidden');
             discountBadge.classList.remove('hidden');
         }
@@ -256,7 +256,7 @@ class BookPage {
         const totalPriceElement = document.getElementById('total-price');
         if (totalPriceElement) {
             const total = this.book.price * this.quantity;
-            totalPriceElement.textContent = `$${total.toFixed(2)}`;
+            totalPriceElement.textContent = `₹${total.toFixed(2)}`;
         }
     }
 
@@ -755,16 +755,54 @@ class BookPage {
     handleBuyNow() {
         if (!this.book) return;
 
-        const total = this.book.price * this.quantity;
-        this.showToast(
-            `Proceeding to checkout - Total: $${total.toFixed(2)}`,
-            'info'
-        );
+        try {
+            // Calculate individual book costs
+            const subtotal = this.book.price * this.quantity;
+            const handlingCharge = subtotal * 0.02; // 2% handling charge
+            const gst = (subtotal + handlingCharge) * 0.18; // 18% GST
+            const shipping = subtotal >= 1500 ? 0 : 80; // Free shipping if ₹1500+
+            const total = subtotal + handlingCharge + gst + shipping;
 
-        // Simulate navigation to checkout
-        setTimeout(() => {
-            this.showToast('Checkout feature coming soon!', 'info');
-        }, 1500);
+            // Prepare buy now data
+            const buyNowData = {
+                book: {
+                    bookId: this.book.id,
+                    title: this.book.name,
+                    author: this.book.author,
+                    publisher: this.book.publisher,
+                    categoryName: this.book.categoryName || this.categoryName,
+                    price: this.book.price,
+                },
+                quantity: this.quantity,
+                priceDetails: {
+                    subtotal: parseFloat(subtotal.toFixed(2)),
+                    handlingCharge: parseFloat(handlingCharge.toFixed(2)),
+                    gst: parseFloat(gst.toFixed(2)),
+                    shipping: parseFloat(shipping.toFixed(2)),
+                    total: parseFloat(total.toFixed(2))
+                },
+                freeShipping: subtotal >= 1500,
+                timestamp: new Date().toISOString()
+            };
+
+            // Store in sessionStorage
+            sessionStorage.setItem('buyNowData', JSON.stringify(buyNowData));
+
+            // Show toast and redirect
+            this.showToast(
+                `Proceeding to checkout - Total: ₹${total.toFixed(2)}`,
+                'success'
+            );
+
+            // Redirect to buy page
+            setTimeout(() => {
+                window.location.href = `../../BuyBookPage/buyBook.html?bookId=${this.book.id}&category=${encodeURIComponent(this.book.categoryName || this.categoryName)}`;
+            }, 800);
+
+        } catch (error) {
+            console.error('Error processing buy now:', error);
+            this.showToast('Failed to process purchase. Please try again.', 'error');
+        }
     }
 
     navigateBack() {
@@ -863,9 +901,9 @@ class BookPage {
         if (commentInput && charCounter) {
             commentInput.addEventListener('input', () => {
                 const charCount = commentInput.value.length;
-                charCounter.textContent = `${charCount}/50 characters`;
+                charCounter.textContent = `${charCount}/500 characters`;
 
-                if (charCount > 50) {
+                if (charCount > 500) {
                     charCounter.style.color = 'var(--warning)';
                 } else {
                     charCounter.style.color = 'var(--text-secondary)';

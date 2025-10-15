@@ -6,6 +6,8 @@ class CartManager {
     }
 
     async init() {
+        // Hide loading overlay on page load (fixes back button issue)
+        this.hideLoading();
         await this.fetchCartItems();
     }
 
@@ -132,49 +134,46 @@ class CartManager {
             : `data:image/jpeg;base64,${book.base64CoverBookImage}`;
 
         div.innerHTML = `
-            <div class="cart-item-content">
-                <div class="book-cover-container">
-                    <img src="${imgSrc}" alt="${book.title}" class="book-cover" />
+            <div class="book-card">
+                <div class="book-card-header">
+                    <div class="menu-container">
+                        <button class="menu-btn" onclick="cartManager.toggleMenu(event, ${index})" aria-label="Options">
+                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                                <circle cx="12" cy="5" r="2"/>
+                                <circle cx="12" cy="12" r="2"/>
+                                <circle cx="12" cy="19" r="2"/>
+                            </svg>
+                        </button>
+                        <div class="menu-dropdown" id="menu-${index}">
+                            <button class="menu-item" onclick="cartManager.removeItem(${book.bookId}, '${item.categoryName}')">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                </svg>
+                                Remove
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="book-details">
-                    <div class="book-header">
-                        <div class="book-info">
-                            <h3 class="book-title">${book.title}</h3>
-                            <div class="book-meta">
-                                <p><strong>Author:</strong> ${book.author}</p>
-                                <p><strong>Category:</strong> ${item.categoryName}</p>
-                                <p><strong>Published:</strong> ${publishedDate}</p>
-                                <p><strong>Publisher:</strong> ${book.publisher}</p>
-                            </div>
-                        </div>
-
-                        <div class="menu-container">
-                            <button class="menu-btn" onclick="cartManager.toggleMenu(event, ${index})" aria-label="Options">
-                                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
-                                    <circle cx="12" cy="5" r="2"/>
-                                    <circle cx="12" cy="12" r="2"/>
-                                    <circle cx="12" cy="19" r="2"/>
-                                </svg>
-                            </button>
-                            <div class="menu-dropdown" id="menu-${index}">
-                                <button class="menu-item" onclick="cartManager.removeItem(${book.bookId}, '${item.categoryName}')">
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                                    </svg>
-                                    Remove
-                                </button>
-                            </div>
-                        </div>
+                <div class="book-card-content">
+                    <div class="book-cover-wrapper">
+                        <img src="${imgSrc}" alt="${book.title}" class="book-cover" />
                     </div>
 
-                    <div class="book-price">
-                        <span>$${totalPrice}</span>
-                        ${pricePerItem ? `<span class="price-per-item">${pricePerItem}</span>` : ''}
+                    <div class="book-info-wrapper">
+                        <h3 class="book-title">${book.title}</h3>
+                        <div class="book-meta">
+                            <p><span class="meta-label">Author:</span> ${book.author}</p>
+                            <p><span class="meta-label">Category:</span> ${item.categoryName}</p>
+                            <p><span class="meta-label">Published:</span> ${publishedDate}</p>
+                            <p><span class="meta-label">Publisher:</span> ${book.publisher}</p>
+                        </div>
                     </div>
+                </div>
 
-                    <div class="item-actions">
-                        <div class="quantity-label">Quantity:</div>
+                <div class="book-card-footer">
+                    <div class="quantity-section">
+                        <span class="qty-label">Qty:</span>
                         <div class="quantity-controls">
                             <button class="qty-btn" onclick="cartManager.updateQuantity(${book.bookId}, '${item.categoryName}', -1)"
                                 ${item.quantity <= 1 ? 'disabled' : ''}>
@@ -182,7 +181,7 @@ class CartManager {
                                     <line x1="5" y1="12" x2="19" y2="12"/>
                                 </svg>
                             </button>
-                            <div class="qty-value">${item.quantity}</div>
+                            <span class="qty-value">${item.quantity}</span>
                             <button class="qty-btn" onclick="cartManager.updateQuantity(${book.bookId}, '${item.categoryName}', 1)"
                                 ${item.quantity >= 10 ? 'disabled' : ''}>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -191,25 +190,27 @@ class CartManager {
                                 </svg>
                             </button>
                         </div>
+                    </div>
 
-                        <div class="action-buttons">
-                            <button class="action-btn download-btn" onclick="cartManager.downloadBook('${book.base64Pdf}', '${book.title}')">
-                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                    <polyline points="7 10 12 15 17 10"/>
-                                    <line x1="12" y1="15" x2="12" y2="3"/>
-                                </svg>
-                                Download Now
-                            </button>
-                            <button class="action-btn buy-btn" onclick="cartManager.buyNow(${book.bookId}, '${item.categoryName}')">
-                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-                                    <line x1="3" y1="6" x2="21" y2="6"/>
-                                    <path d="M16 10a4 4 0 0 1-8 0"/>
-                                </svg>
-                                Buy Now
-                            </button>
-                        </div>
+                    <button class="card-download-btn" onclick="cartManager.downloadBook('${book.base64Pdf}', '${book.title}')">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Download
+                    </button>
+
+                    <div class="buy-section">
+                        <button class="card-buy-btn" onclick="cartManager.buyNow(${book.bookId}, '${item.categoryName}')">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                                <line x1="3" y1="6" x2="21" y2="6"/>
+                                <path d="M16 10a4 4 0 0 1-8 0"/>
+                            </svg>
+                            Buy Now
+                        </button>
+                        <span class="price-display">₹${totalPrice}</span>
                     </div>
                 </div>
             </div>
@@ -242,6 +243,9 @@ class CartManager {
         const newQuantity = item.quantity + change;
         if (newQuantity < 1 || newQuantity > 10) return;
 
+        // Show loading overlay with specific message
+        this.showLoading('Updating quantity...');
+
         try {
             const token = sessionStorage.getItem('userToken');
             const url = `${this.API_BASE}/cart/update-quantity?bookId=${encodeURIComponent(bookId)}&categoryName=${encodeURIComponent(categoryName)}&quantity=${encodeURIComponent(newQuantity)}`;
@@ -258,10 +262,12 @@ class CartManager {
                 throw new Error('Failed to update quantity');
             }
 
-            // ✅ Update only this item's quantity
+            // Update only this item's quantity
             item.quantity = newQuantity;
             this.renderCart();
-            this.fetchCartItems();
+
+            // Hide loading overlay
+            this.hideLoading();
 
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
                 window.GlobalUtils.showNotification('Quantity updated');
@@ -269,6 +275,10 @@ class CartManager {
 
         } catch (error) {
             console.error('Error updating quantity:', error);
+
+            // Hide loading overlay on error
+            this.hideLoading();
+
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
                 window.GlobalUtils.showNotification('Failed to update quantity');
             }
@@ -281,10 +291,13 @@ class CartManager {
             menu.classList.remove('show');
         });
 
+        // Show loading overlay
+        this.showLoading('Removing item...');
+
         try {
             const token = sessionStorage.getItem('userToken');
 
-            // ✅ Use query params instead of body
+            // Use query params instead of body
             const url = `${this.API_BASE}/cart/remove-from-cart?bookId=${encodeURIComponent(bookId)}&categoryName=${encodeURIComponent(categoryName)}`;
 
             const response = await fetch(url, {
@@ -298,10 +311,15 @@ class CartManager {
                 throw new Error('Failed to remove item');
             }
 
-            // Remove from local state
-            this.cartItems = this.cartItems.filter(item => item.booksDto.bookId !== bookId);
+            // FIXED: Remove from local state - filter by BOTH bookId AND categoryName
+            this.cartItems = this.cartItems.filter(item =>
+                !(item.booksDto.bookId === bookId && item.categoryName === categoryName)
+            );
+
+            // Hide loading overlay
+            this.hideLoading();
+
             this.renderCart();
-            this.fetchCartItems();
 
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
                 window.GlobalUtils.showNotification('Item removed from cart');
@@ -309,6 +327,10 @@ class CartManager {
 
         } catch (error) {
             console.error('Error removing item:', error);
+
+            // Hide loading overlay on error
+            this.hideLoading();
+
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
                 window.GlobalUtils.showNotification('Failed to remove item');
             }
@@ -317,27 +339,164 @@ class CartManager {
 
     updateSummary() {
         const summaryItemCount = document.getElementById('summaryItemCount');
-        const subtotal = document.getElementById('subtotal');
-        const total = document.getElementById('total');
+        const subtotalElement = document.getElementById('subtotal');
+        const handlingChargeElement = document.getElementById('handlingCharge');
+        const gstElement = document.getElementById('gst');
+        const shippingElement = document.getElementById('shipping');
+        const totalElement = document.getElementById('total');
+        const savingsNote = document.getElementById('savingsNote');
 
         const totalItems = this.getTotalItems();
-        const totalAmount = this.getTotalAmount();
+        const subtotal = this.getTotalAmount();
 
+        // Calculate handling charge (2% of subtotal)
+        const handlingCharge = subtotal * 0.02;
+
+        // Calculate GST (18% on subtotal + handling)
+        const taxableAmount = subtotal + handlingCharge;
+        const gst = taxableAmount * 0.18;
+
+        // Calculate shipping (₹80 if subtotal < ₹1500, else FREE)
+        const shippingCharge = subtotal >= 1500 ? 0 : 80;
+
+        // Calculate total
+        const total = subtotal + handlingCharge + gst + shippingCharge;
+
+        // Update UI
         summaryItemCount.textContent = totalItems;
-        subtotal.textContent = `$${totalAmount.toFixed(2)}`;
-        total.textContent = `$${totalAmount.toFixed(2)}`;
+        subtotalElement.textContent = `₹${subtotal.toFixed(2)}`;
+        handlingChargeElement.textContent = `₹${handlingCharge.toFixed(2)}`;
+        gstElement.textContent = `₹${gst.toFixed(2)}`;
+
+        if (shippingCharge === 0) {
+            shippingElement.textContent = 'FREE';
+            shippingElement.className = 'free-shipping';
+            savingsNote.style.display = 'flex';
+        } else {
+            shippingElement.textContent = `₹${shippingCharge.toFixed(2)}`;
+            shippingElement.className = 'shipping-cost';
+            savingsNote.style.display = 'none';
+        }
+
+        totalElement.textContent = `₹${total.toFixed(2)}`;
+    }
+
+    showLoading(message = 'Processing...') {
+        const overlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        if (overlay && loadingText) {
+            loadingText.textContent = message;
+            overlay.style.display = 'flex';
+            // Prevent body scroll when loading overlay is shown
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    hideLoading() {
+        const overlay = document.getElementById('loadingOverlay');
+        if (overlay) {
+            overlay.style.display = 'none';
+            // Restore body scroll
+            document.body.style.overflow = '';
+        }
+    }
+
+    proceedToCheckout() {
+        if (!this.cartItems || this.cartItems.length === 0) {
+            if (window.GlobalUtils && window.GlobalUtils.showNotification) {
+                window.GlobalUtils.showNotification('Your cart is empty!');
+            }
+            return;
+        }
+
+        // Show loading animation
+        this.showLoading('Preparing checkout...');
+
+        try {
+            // Calculate all charges
+            const subtotal = this.getTotalAmount();
+            const handlingCharge = subtotal * 0.02;
+            const gst = (subtotal + handlingCharge) * 0.18;
+            const shipping = subtotal >= 1500 ? 0 : 80;
+            const total = this.calculateGrandTotal();
+
+            // Prepare cart items data with all book details
+            const cartBooks = this.cartItems.map(item => ({
+                bookId: item.booksDto.bookId,
+                categoryName: item.categoryName,
+                title: item.booksDto.title,
+                author: item.booksDto.author,
+                publisher: item.booksDto.publisher,
+                price: item.booksDto.price,
+                quantity: item.quantity,
+                itemTotal: item.booksDto.price * item.quantity,
+                coverImage: item.booksDto.base64CoverBookImage,
+                pdfData: item.booksDto.base64Pdf
+            }));
+
+            // Create comprehensive checkout data
+            const checkoutData = {
+                books: cartBooks,
+                priceDetails: {
+                    subtotal: parseFloat(subtotal.toFixed(2)),
+                    handlingCharge: parseFloat(handlingCharge.toFixed(2)),
+                    gst: parseFloat(gst.toFixed(2)),
+                    shipping: parseFloat(shipping.toFixed(2)),
+                    total: parseFloat(total.toFixed(2))
+                },
+                summary: {
+                    totalItems: this.getTotalItems(),
+                    totalBooks: this.cartItems.length,
+                    freeShipping: subtotal >= 1500
+                },
+                timestamp: new Date().toISOString()
+            };
+
+            // Store in sessionStorage ONLY when checkout button is clicked
+            sessionStorage.setItem('checkoutData', JSON.stringify(checkoutData));
+
+            // Show notification
+            if (window.GlobalUtils && window.GlobalUtils.showNotification) {
+                window.GlobalUtils.showNotification('Proceeding to checkout...');
+            }
+
+            // Redirect to checkout page with loading
+            setTimeout(() => {
+                window.location.href = '../../checkoutPage/checkOut.html';
+            }, 1000);
+        } catch (error) {
+            console.error('Error preparing checkout:', error);
+            this.hideLoading();
+            if (window.GlobalUtils && window.GlobalUtils.showNotification) {
+                window.GlobalUtils.showNotification('Failed to prepare checkout');
+            }
+        }
+    }
+
+    calculateGrandTotal() {
+        const subtotal = this.getTotalAmount();
+        const handlingCharge = subtotal * 0.02;
+        const gst = (subtotal + handlingCharge) * 0.18;
+        const shipping = subtotal >= 1500 ? 0 : 80;
+        return subtotal + handlingCharge + gst + shipping;
     }
 
     downloadBook(base64Pdf, bookTitle) {
         try {
-            // Redirect to download page with book info
-            window.location.href = '../../DownloadPage/download.html';
+            // Show loading animation
+            this.showLoading('Preparing download...');
 
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
                 window.GlobalUtils.showNotification(`Downloading ${bookTitle}...`);
             }
+
+            // Redirect to download page with book info
+            setTimeout(() => {
+                window.location.href = '../../DownloadPage/download.html';
+            }, 800);
         } catch (error) {
             console.error('Error downloading book:', error);
+            this.hideLoading();
             if (window.GlobalUtils && window.GlobalUtils.showNotification) {
                 window.GlobalUtils.showNotification('Failed to download book');
             }
@@ -345,8 +504,21 @@ class CartManager {
     }
 
     buyNow(bookId, categoryName) {
-        // Redirect to buy page
-        window.location.href = `../../BuyBookPage/buyBook.html?bookId=${bookId}&category=${categoryName}`;
+        try {
+            // Show loading animation
+            this.showLoading('Processing purchase...');
+
+            // Redirect to buy page
+            setTimeout(() => {
+                window.location.href = `../../BuyBookPage/buyBook.html?bookId=${bookId}&category=${categoryName}`;
+            }, 800);
+        } catch (error) {
+            console.error('Error processing purchase:', error);
+            this.hideLoading();
+            if (window.GlobalUtils && window.GlobalUtils.showNotification) {
+                window.GlobalUtils.showNotification('Failed to process purchase');
+            }
+        }
     }
 }
 
@@ -364,12 +536,27 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     });
+});
 
-    // Checkout button
-    document.querySelector('.checkout-btn')?.addEventListener('click', () => {
-        if (window.GlobalUtils && window.GlobalUtils.showNotification) {
-            window.GlobalUtils.showNotification('Proceeding to checkout...');
+// Hide loading overlay when page visibility changes (handles back button navigation)
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        const overlay = document.getElementById('loadingOverlay');
+        if (overlay) {
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
         }
-        // Implement checkout logic here
-    });
+    }
+});
+
+// Hide loading overlay on pageshow event (handles browser back/forward cache)
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        // Page was loaded from cache (back/forward button)
+        const overlay = document.getElementById('loadingOverlay');
+        if (overlay) {
+            overlay.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+    }
 });

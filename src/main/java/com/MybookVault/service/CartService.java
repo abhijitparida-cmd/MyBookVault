@@ -392,7 +392,7 @@ public class CartService {
             }
 
             Cart cart = cartRepository.findByBookIdAndUserAndCategoryName(bookId,user,categoryName).get();
-
+            cart.setQuantity(0);
             cart.setRemoved(true);
             cartRepository.save(cart);
             return true;
