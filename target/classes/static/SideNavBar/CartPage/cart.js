@@ -483,6 +483,31 @@ class CartManager {
 
     downloadBook(base64Pdf, bookTitle) {
         try {
+            // Find the book item to get the price
+            const bookItem = this.cartItems.find(item => item.booksDto.title === bookTitle);
+
+            if (!bookItem) {
+                if (window.GlobalUtils && window.GlobalUtils.showNotification) {
+                    window.GlobalUtils.showNotification('Book not found');
+                }
+                return;
+            }
+
+            // Prepare download data with price
+            const downloadData = {
+                title: bookTitle,
+                price: bookItem.booksDto.price,
+                author: bookItem.booksDto.author,
+                publisher: bookItem.booksDto.publisher,
+                category: bookItem.categoryName,
+                bookId: bookItem.booksDto.bookId,
+                pdfData: base64Pdf,
+                timestamp: new Date().toISOString()
+            };
+
+            // Store in sessionStorage
+            sessionStorage.setItem('downloadBookData', JSON.stringify(downloadData));
+
             // Show loading animation
             this.showLoading('Preparing download...');
 
@@ -505,6 +530,55 @@ class CartManager {
 
     buyNow(bookId, categoryName) {
         try {
+            // Find the book item
+            const bookItem = this.cartItems.find(
+                item => item.booksDto.bookId === bookId && item.categoryName === categoryName
+            );
+
+            if (!bookItem) {
+                if (window.GlobalUtils && window.GlobalUtils.showNotification) {
+                    window.GlobalUtils.showNotification('Book not found');
+                }
+                return;
+            }
+
+            const book = bookItem.booksDto;
+            const quantity = bookItem.quantity;
+
+            // Calculate individual book costs
+            const subtotal = book.price * quantity;
+            const handlingCharge = subtotal * 0.02; // 2% handling charge
+            const gst = (subtotal + handlingCharge) * 0.18; // 18% GST
+            const shipping = subtotal >= 1500 ? 0 : 80; // Free shipping if ₹1500+
+            const total = subtotal + handlingCharge + gst + shipping;
+
+            // Prepare buy now data
+            const buyNowData = {
+                book: {
+                    bookId: book.bookId,
+                    title: book.title,
+                    author: book.author,
+                    publisher: book.publisher,
+                    categoryName: categoryName,
+                    price: book.price,
+                    coverImage: book.base64CoverBookImage,
+                    pdfData: book.base64Pdf
+                },
+                quantity: quantity,
+                priceDetails: {
+                    subtotal: parseFloat(subtotal.toFixed(2)),
+                    handlingCharge: parseFloat(handlingCharge.toFixed(2)),
+                    gst: parseFloat(gst.toFixed(2)),
+                    shipping: parseFloat(shipping.toFixed(2)),
+                    total: parseFloat(total.toFixed(2))
+                },
+                freeShipping: subtotal >= 1500,
+                timestamp: new Date().toISOString()
+            };
+
+            // Store in sessionStorage
+            sessionStorage.setItem('buyNowData', JSON.stringify(buyNowData));
+
             // Show loading animation
             this.showLoading('Processing purchase...');
 

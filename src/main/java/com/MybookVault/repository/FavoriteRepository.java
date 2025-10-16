@@ -12,6 +12,8 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
     // Get all favorites for a user in a category
     List<Favorite> findByUserAndCategoryAndIsFavoriteTrue(User user, String category);
 
+    List<Favorite> findByUserAndIsFavoriteTrue(User user);
+
     // If you need to check a specific book favorite
     Optional<Favorite> findByUserAndBookIdAndCategory(User user, Long bookId, String categoryName);
 }
