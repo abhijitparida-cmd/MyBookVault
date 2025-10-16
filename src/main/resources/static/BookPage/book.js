@@ -660,7 +660,7 @@ class BookPage {
                 // Update character counter
                 const charCounter = document.getElementById('char-counter');
                 if (charCounter) {
-                    charCounter.textContent = '0/500 characters';
+                    charCounter.textContent = '0/50 characters';
                 }
 
                 // Reload comments immediately (not silent, show any errors)
@@ -901,9 +901,9 @@ class BookPage {
         if (commentInput && charCounter) {
             commentInput.addEventListener('input', () => {
                 const charCount = commentInput.value.length;
-                charCounter.textContent = `${charCount}/500 characters`;
+                charCounter.textContent = `${charCount}/50 characters`;
 
-                if (charCount > 500) {
+                if (charCount > 50) {
                     charCounter.style.color = 'var(--warning)';
                 } else {
                     charCounter.style.color = 'var(--text-secondary)';

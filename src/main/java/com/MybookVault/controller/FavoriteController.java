@@ -24,13 +24,24 @@ public class FavoriteController {
     // =============================== GET FAVORITE BOOK ==================================
 
     @GetMapping("/get-user-favorites/{category}")
-    public ResponseEntity<?> getFavorites(
+    public ResponseEntity<?> getFavoritesByCategory(
             @AuthenticationPrincipal User user,
             @PathVariable String category) {
 
         String username = user.getUsername();
 
         List<FavoriteDto> favorites = favoriteService.getUserFavoritesByCategory(username, category);
+
+        return ResponseEntity.ok(Map.of("favorites", favorites));
+    }
+
+    @GetMapping("/get-user-favorites")
+    public ResponseEntity<?> getFavorites(
+            @AuthenticationPrincipal User user) {
+
+        String username = user.getUsername();
+
+        List<FavoriteDto> favorites = favoriteService.getUserFavorites(username);
 
         return ResponseEntity.ok(Map.of("favorites", favorites));
     }

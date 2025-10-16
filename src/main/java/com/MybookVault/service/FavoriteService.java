@@ -22,13 +22,29 @@ public class FavoriteService {
         this.userService = userService;
     }
 
-    // =============================== GET FAVORITE BOOK ==================================
+    // ========================== GET FAVORITE BOOK BY CATEGORY ===========================
 
     public List<FavoriteDto> getUserFavoritesByCategory(String username, String category) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         return favoriteRepository.findByUserAndCategoryAndIsFavoriteTrue(user, category)
+                .stream()
+                .map(fav -> FavoriteDto.builder()
+                        .bookId(fav.getBookId())
+                        .categoryName(fav.getCategory())
+                        .userDto(userService.convertEntityToDto(fav.getUser()))
+                        .build())
+                .toList();
+    }
+
+    // =============================== GET FAVORITE BOOK ==================================
+
+    public List<FavoriteDto> getUserFavorites(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        return favoriteRepository.findByUserAndIsFavoriteTrue(user)
                 .stream()
                 .map(fav -> FavoriteDto.builder()
                         .bookId(fav.getBookId())
