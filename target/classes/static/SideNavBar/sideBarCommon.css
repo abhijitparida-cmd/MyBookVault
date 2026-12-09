@@ -249,14 +249,14 @@
 }
 
 /* Logout Button */
-.logout-btn {
+.sidebar .logout-btn {
   margin-top: auto;
   border-top: 1px solid var(--sidebar-border);
   padding-top: 1rem;
   margin-bottom: 0;
 }
 
-.logout-btn:hover {
+.sidebar .logout-btn:hover {
   background: rgba(239, 68, 68, 0.1);
   color: #ef4444;
 }

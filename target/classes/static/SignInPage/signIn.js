@@ -1,74 +1,25 @@
 class SignInApp {
     constructor() {
-        this.theme = 'light';
         this.showPassword = false;
         this.isLoading = false;
         this.captchaAnswer = 11;
 
-        this.initializeTheme();
         this.setupEventListeners();
         this.generateCaptcha();
-        this.updateImages();
+        this.restoreUsername();
     }
 
-    // Theme Management - Using GlobalUtils
-    initializeTheme() {
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme && (savedTheme === 'light' || savedTheme === 'dark')) {
-            this.theme = savedTheme;
-        } else {
-            // Auto-detect system preference
-            this.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
-        this.applyTheme();
-    }
-
-    applyTheme() {
-        const body = document.body;
-        const themeIcon = document.getElementById('themeIcon');
-
-        if (this.theme === 'dark') {
-            body.classList.add('dark');
-            themeIcon.className = 'fas fa-sun';
-        } else {
-            body.classList.remove('dark');
-            themeIcon.className = 'fas fa-moon';
-        }
-
-        localStorage.setItem('theme', this.theme);
-        this.updateImages();
-
-        // Dispatch custom event for theme change (compatibility with existing system)
-        window.dispatchEvent(new CustomEvent('themeChange', { detail: this.theme }));
-    }
-
-    toggleTheme() {
-        this.theme = this.theme === 'light' ? 'dark' : 'light';
-        this.applyTheme();
-        // Use GlobalUtils notification instead
-        if (window.GlobalUtils) {
-            window.GlobalUtils.showNotification(`Theme switched to ${this.theme} mode`);
-        }
-    }
-
-    updateImages() {
-        const mainImage = document.getElementById('mainImage');
-        if (this.theme === 'dark') {
-            // Dark theme image
-            mainImage.src = '../assets/signIn_placeholder.png';
-        } else {
-            // Light theme image
-            mainImage.src = '../assets/signIn_placeholder.png';
+    // "Remember Me" keeps only the username, never the password
+    restoreUsername() {
+        const saved = localStorage.getItem('rememberedUsername');
+        if (saved) {
+            document.getElementById('username').value = saved;
+            document.getElementById('rememberMe').checked = true;
         }
     }
 
     // Event Listeners Setup
     setupEventListeners() {
-        // Theme toggle
-        document.getElementById('themeToggle').addEventListener('click', () => {
-            this.toggleTheme();
-        });
-
         // Password visibility toggle
         document.getElementById('passwordToggle').addEventListener('click', () => {
             this.togglePasswordVisibility();
@@ -117,21 +68,6 @@ class SignInApp {
         this.setupInputAnimations();
         this.setupRealTimeValidation();
 
-        // Listen for theme changes from external sources (your existing GlobalUtils)
-        window.addEventListener('themeChange', (event) => {
-            if (event.detail !== this.theme) {
-                this.theme = event.detail;
-                this.applyTheme();
-            }
-        });
-
-        // Listen for system theme changes
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-            if (!localStorage.getItem('theme')) {
-                this.theme = e.matches ? 'dark' : 'light';
-                this.applyTheme();
-            }
-        });
     }
 
     setupInputAnimations() {
@@ -355,6 +291,14 @@ class SignInApp {
                     sessionStorage.setItem('userData', JSON.stringify(response.userDto));
                 }
 
+                if (formData.rememberMe) {
+                    localStorage.setItem('rememberedUsername', formData.username);
+                } else {
+                    localStorage.removeItem('rememberedUsername');
+                }
+
+                this.signedIn = true;
+
                 // Redirect after successful login
                 setTimeout(() => {
                     if (window.GlobalUtils) {
@@ -372,11 +316,11 @@ class SignInApp {
         } catch (error) {
             console.error('Login error:', error);
             if (window.GlobalUtils) {
-                window.GlobalUtils.showNotification('Login failed, Connection Error');
+                window.GlobalUtils.showNotification(error.message || 'Login failed, Connection Error');
             }
             this.generateCaptcha();
         } finally {
-            this.setLoading(false);
+            if (!this.signedIn) this.setLoading(false);
         }
     }
 
@@ -410,6 +354,7 @@ class SignInApp {
             console.error('API call failed:', error);
             return {
               success: false,
+              offline: true,
               message: "Unable to connect to server. Please try again later.",
               token: null,
               userDto: null
@@ -420,7 +365,7 @@ class SignInApp {
     getFormData() {
         return {
             username: document.getElementById('username').value.trim(),
-            password: document.getElementById('password').value.trim(),
+            password: document.getElementById('password').value,
             rememberMe: document.getElementById('rememberMe').checked,
             captcha: document.getElementById('captcha').value.trim()
         };
@@ -458,18 +403,15 @@ class SignInApp {
         this.isLoading = loading;
         const submitBtn = document.getElementById('submitBtn');
         const btnText = submitBtn.querySelector('.btn-text');
-//        const btnSpinner = document.getElementById('btnSpinner');
 
         if (loading) {
             submitBtn.classList.add('loading');
             submitBtn.disabled = true;
             btnText.textContent = 'Signing In...';
-          btnSpinner.style.display = 'inline-block';
         } else {
             submitBtn.classList.remove('loading');
             submitBtn.disabled = false;
             btnText.textContent = 'Sign In';
-//            btnSpinner.style.display = 'none';
         }
     }
 
@@ -516,7 +458,7 @@ class EnhancedSignIn extends SignInApp {
             // Ctrl/Cmd + K to toggle theme
             if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
                 e.preventDefault();
-                this.toggleTheme();
+                document.getElementById('themeToggle').click();
             }
         });
     }
@@ -547,7 +489,12 @@ class EnhancedSignIn extends SignInApp {
         const originalMakeLoginAPICall = this.makeLoginAPICall;
         this.makeLoginAPICall = async function(formData) {
             if (this.isLockedOut()) {
-                throw new Error('Too many failed attempts. Please try again later.');
+                throw new Error('Too many failed attempts. Please try again in 5 minutes.');
+            }
+            if (localStorage.getItem('lockoutTime')) {
+                localStorage.removeItem('lockoutTime');
+                localStorage.removeItem('loginAttempts');
+                this.attemptCount = 0;
             }
 
             try {
@@ -558,7 +505,7 @@ class EnhancedSignIn extends SignInApp {
                     this.attemptCount = 0;
                     localStorage.removeItem('loginAttempts');
                     localStorage.removeItem('lockoutTime');
-                } else {
+                } else if (!result.offline) {
                     // Increment attempt count on failed login
                     this.attemptCount++;
                     localStorage.setItem('loginAttempts', this.attemptCount.toString());
@@ -612,7 +559,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.signInApp = new EnhancedSignIn();
 
     // Global functions for external access (compatibility with your existing system)
-    window.toggleTheme = () => window.signInApp.toggleTheme();
+    window.toggleTheme = () => document.getElementById('themeToggle').click();
 
     // Add some polish with entrance animations
     setTimeout(() => {

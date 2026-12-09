@@ -3,16 +3,16 @@ const SidebarManager = {
     isCollapsed: false,
     isMobileOpen: false,
 
-    init() {
-        this.loadSidebar();
+    async init() {
         this.bindEvents();
-        this.handleResponsive();
+        await this.loadSidebar(); // the sidebar must exist before restoring its state
         this.restoreState();
+        this.handleResponsive();
     },
 
     async loadSidebar() {
         try {
-            const response = await fetch('../SideNavBar/sidebar.html');
+            const response = await fetch('../SideNavBar/sideBar.html');
             const sidebarHTML = await response.text();
             document.getElementById('sidebar-container').innerHTML = sidebarHTML;
 
@@ -105,7 +105,7 @@ const SidebarManager = {
     },
 
     toggle() {
-        if (window.innerWidth <= 768) {
+        if (window.innerWidth <= 1024) {
             this.toggleMobile();
         } else {
             this.toggleDesktop();
@@ -170,19 +170,19 @@ const SidebarManager = {
     },
 
     expand() {
-        if (this.isCollapsed && window.innerWidth > 768) {
+        if (this.isCollapsed && window.innerWidth > 1024) {
             this.toggleDesktop();
         }
     },
 
     collapse() {
-        if (!this.isCollapsed && window.innerWidth > 768) {
+        if (!this.isCollapsed && window.innerWidth > 1024) {
             this.toggleDesktop();
         }
     },
 
     openMobile() {
-        if (!this.isMobileOpen && window.innerWidth <= 768) {
+        if (!this.isMobileOpen && window.innerWidth <= 1024) {
             this.toggleMobile();
         }
     },
@@ -192,7 +192,7 @@ const SidebarManager = {
         const mainContent = document.querySelector('.main-content');
         const expandBtn = document.getElementById('sidebar-expand-btn');
 
-        if (window.innerWidth <= 768) {
+        if (window.innerWidth <= 1024) {
             // Mobile mode
             this.closeMobile();
             if (mainContent) {
@@ -233,7 +233,7 @@ const SidebarManager = {
     restoreState() {
         // Restore collapsed state from storage
         const savedCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-        if (savedCollapsed && window.innerWidth > 768) {
+        if (savedCollapsed && window.innerWidth > 1024) {
             this.isCollapsed = savedCollapsed;
             const sidebar = document.getElementById('sidebar');
             const mainContent = document.querySelector('.main-content');
@@ -262,16 +262,7 @@ const SidebarManager = {
         const navItems = document.querySelectorAll('.nav-item');
 
         navItems.forEach(item => {
-            item.classList.remove('active');
-
-            const href = item.getAttribute('href');
-            if (href && (href === '#' || currentPath.includes(href))) {
-                if (href === '#' && (currentPath.includes('dashboard') || currentPath === '/')) {
-                    item.classList.add('active');
-                } else if (href !== '#') {
-                    item.classList.add('active');
-                }
-            }
+            item.classList.toggle('active', Boolean(item.href) && new URL(item.href).pathname === currentPath);
         });
     },
 
@@ -296,7 +287,7 @@ const SidebarManager = {
         return {
             isCollapsed: this.isCollapsed,
             isMobileOpen: this.isMobileOpen,
-            isMobile: window.innerWidth <= 768
+            isMobile: window.innerWidth <= 1024
         };
     }
 };

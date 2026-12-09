@@ -32,6 +32,10 @@ public class ProfilePic {
     @Column(name = "isDeleted")
     private Boolean isDeleted;
 
+    /** true once the user uploads their own photo; false/null means the generated initials picture. */
+    @Column(name = "is_custom")
+    private Boolean custom;
+
     @OneToOne
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     @JsonIgnore

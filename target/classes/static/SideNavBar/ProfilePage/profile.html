@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My profile · BookVault</title>
+    <link rel="icon" href="../../assets/MyBookVault_logo.png">
+    <link rel="stylesheet" href="../../GlobalUse/theme.css">
+    <link rel="stylesheet" href="../../GlobalUse/accountFeatures.css">
+    <link rel="stylesheet" href="profile.css">
+    <script src="../../GlobalUse/loader.js"></script>
+</head>
+<body>
+<header class="profile-header">
+    <div class="profile-container header-inner">
+        <a class="brand" href="../../DashboardPage/dashboard.html"><img src="../../assets/MyBookVault_logo.png" alt="" width="40" height="40">BookVault</a>
+        <nav aria-label="Profile navigation">
+            <a href="../../DashboardPage/dashboard.html">Dashboard</a>
+            <a href="../FavoritePage/favorite.html">Favorites</a>
+            <a href="../CartPage/cart.html">Cart</a>
+            <button type="button" id="themeToggle" class="theme-button" aria-label="Switch between light and dark theme">
+                <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+<main class="profile-container profile-main">
+    <h1 class="visually-hidden">My profile</h1>
+    <div id="loadingState" class="state-box" role="status">Getting your reading space ready…</div>
+    <div id="profileError" class="state-box" hidden>
+        <h2>Your profile didn’t load</h2>
+        <p id="profileErrorText"></p>
+        <button type="button" id="retryProfile" class="af-button">Try again</button>
+    </div>
+
+    <div id="profileContent" hidden>
+        <section class="profile-hero" aria-labelledby="fullName">
+            <div class="shelf" aria-hidden="true"></div>
+            <div class="hero-content">
+                <div class="profile-picture">
+                    <img id="profileImg" alt="Your profile photo" hidden>
+                    <span id="profileInitials">BV</span>
+                </div>
+                <div class="hero-info">
+                    <h2 id="fullName"></h2>
+                    <div class="badge-row">
+                        <span id="roleBadge" class="role-badge"></span>
+                        <span id="memberBadge" class="member-badge" hidden></span>
+                        <span id="joinedDate" class="joined-date"></span>
+                    </div>
+                    <p id="bioText" class="bio-text"></p>
+                </div>
+                <button type="button" id="editProfile" class="af-button" hidden>Edit profile</button>
+            </div>
+        </section>
+
+        <section class="stats-grid" aria-label="Your library activity">
+            <article class="stat-card"><strong id="booksBorrowed">–</strong><p>Books borrowed</p></article>
+            <article class="stat-card"><strong id="booksReturned">–</strong><p>Books returned</p></article>
+            <article class="stat-card"><strong id="booksIssued">–</strong><p>Currently issued</p></article>
+        </section>
+
+        <section id="recentCheckouts" class="af-section" aria-label="Recently checked out books" hidden></section>
+        <section id="issuedBooks" class="af-section" aria-label="Books with you" hidden></section>
+
+        <section class="details-card" aria-labelledby="detailsTitle">
+            <h2 id="detailsTitle">Personal details</h2>
+            <dl class="details-grid">
+                <div><dt>Username</dt><dd id="detailUsername"></dd></div>
+                <div><dt>Email address</dt><dd id="detailEmail"></dd></div>
+                <div><dt>Mobile number</dt><dd id="detailMobile"></dd></div>
+                <div><dt>Date of birth</dt><dd id="detailDob"></dd></div>
+                <div><dt>Gender</dt><dd id="detailGender"></dd></div>
+                <div><dt>Account role</dt><dd id="detailRole"></dd></div>
+            </dl>
+            <p class="card-note">You can change your photo, bio, date of birth and gender. <span id="lastUpdated"></span></p>
+        </section>
+
+        <section id="subscriptionBanner" class="subscription-banner" aria-labelledby="subscriptionTitle" hidden>
+            <div>
+                <h2 id="subscriptionTitle">Make room for more stories</h2>
+                <p>Memberships start at ₹99 a month. Pick the one that matches how you read.</p>
+            </div>
+            <a class="af-button" href="../../SubscriptionPage/subscription.html">See membership plans</a>
+        </section>
+    </div>
+</main>
+
+<dialog id="editDialog" class="af-dialog edit-dialog" aria-labelledby="editTitle">
+    <button type="button" id="closeEdit" class="af-close" aria-label="Close editor">×</button>
+    <h2 id="editTitle">Edit your profile</h2>
+    <form id="editForm">
+        <div class="photo-editor">
+            <img id="photoPreview" alt="Selected profile photo" hidden>
+            <div>
+                <label for="profilePhoto">Profile photo</label>
+                <input id="profilePhoto" name="image" type="file" accept="image/jpeg,image/png">
+                <small>JPG or PNG, up to 2 MB.</small>
+                <button type="button" id="removePhoto" class="link-button" hidden>Remove my photo</button>
+            </div>
+        </div>
+        <label for="editBio">Bio</label>
+        <textarea id="editBio" name="bio" maxlength="500" rows="4" placeholder="What do you like to read?"></textarea>
+        <small id="bioCount">0 / 500</small>
+        <div class="edit-grid">
+            <div><label for="editDob">Date of birth</label><input id="editDob" name="dateOfBirth" type="date"></div>
+            <div>
+                <label for="editGender">Gender</label>
+                <select id="editGender" name="gender">
+                    <option value="">Not specified</option>
+                    <option value="MALE">Male</option>
+                    <option value="FEMALE">Female</option>
+                    <option value="OTHER">Other</option>
+                    <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                </select>
+            </div>
+        </div>
+        <p id="editError" class="form-error" role="alert" hidden></p>
+        <div class="af-dialog-actions">
+            <button type="submit" id="saveProfile" class="af-button">Save changes</button>
+            <button type="button" id="cancelEdit" class="af-button af-secondary">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<footer class="profile-footer">BookVault, a home for your reading life</footer>
+<script src="../../GlobalUse/global.js"></script>
+<script src="../../GlobalUse/preventRedirect.js"></script>
+<script src="../../GlobalUse/accountFeatures.js"></script>
+<script src="profile.js"></script>
+</body>
+</html>

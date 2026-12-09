@@ -25,18 +25,7 @@ class ForgotPasswordManager {
     }
 
     init() {
-        // Initialize Lucide icons
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-
         this.bindEvents();
-        this.loadTheme();
-    }
-
-    loadTheme() {
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        document.body.classList.toggle('dark', savedTheme === 'dark');
     }
 
     bindEvents() {
@@ -83,6 +72,10 @@ class ForgotPasswordManager {
             e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
             this.state.otp = e.target.value;
             verifyOtpBtn.disabled = e.target.value.length !== 6;
+        });
+
+        otpInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this.handleVerifyOtp();
         });
 
         // Verify OTP
@@ -229,9 +222,6 @@ class ForgotPasswordManager {
                 body: JSON.stringify({ email: this.state.email })
             });
 
-            // Simulate API delay
-            await new Promise(resolve => setTimeout(resolve, 2000));
-
             if (response.ok) {
                 const data = await response.json();
                 if (window.GlobalUtils) {
@@ -282,9 +272,6 @@ class ForgotPasswordManager {
                 })
             });
 
-            // Simulate API delay
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
             if (response.ok) {
                 const data = await response.json();
 
@@ -329,9 +316,6 @@ class ForgotPasswordManager {
                     password: this.state.newPassword
                 })
             });
-
-            // Simulate API delay
-            await new Promise(resolve => setTimeout(resolve, 2000));
 
             if (response.ok) {
                 const data = await response.json();
@@ -385,7 +369,7 @@ class ForgotPasswordManager {
         if (/[a-z]/.test(password)) score += 1;
         if (/[A-Z]/.test(password)) score += 1;
         if (/\d/.test(password)) score += 1;
-        if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) score += 1;
+        if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
         return this.passwordStrengthLevels[score];
     }
@@ -414,7 +398,7 @@ class ForgotPasswordManager {
         this.updateRequirement('req-uppercase', /[A-Z]/.test(password));
         this.updateRequirement('req-lowercase', /[a-z]/.test(password));
         this.updateRequirement('req-number', /\d/.test(password));
-        this.updateRequirement('req-special', /[!@#$%^&*(),.?":{}|<>]/.test(password));
+        this.updateRequirement('req-special', /[^A-Za-z0-9]/.test(password));
 
         this.updateResetButtonState();
     }
@@ -425,16 +409,12 @@ class ForgotPasswordManager {
 
         if (isMet) {
             element.classList.add('met');
-            icon.setAttribute('data-lucide', 'check');
+            icon.className = 'fas fa-check req-icon';
         } else {
             element.classList.remove('met');
-            icon.setAttribute('data-lucide', 'x');
+            icon.className = 'fas fa-times req-icon';
         }
 
-        // Refresh lucide icons
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
     }
 
     validatePasswordMatch() {
@@ -500,6 +480,7 @@ class ForgotPasswordManager {
     }
 
     startTimer(seconds) {
+        clearInterval(this.state.timerInterval);
         this.state.timer = seconds;
         this.updateTimerDisplay();
 
@@ -619,7 +600,7 @@ class ForgotPasswordManager {
             button.classList.remove('loading');
             // Re-enable based on validation state
             if (type === 'sendOtp') {
-                button.disabled = !this.validateEmail();
+                button.disabled = !this.validateEmail() || document.getElementById('emailInput').disabled;
             } else if (type === 'verifyOtp') {
                 button.disabled = this.state.otp.length !== 6;
             } else if (type === 'resetPassword') {

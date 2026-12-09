@@ -69,6 +69,12 @@
 			<version>1.5.4.Final</version>
 		</dependency>
 
+        <!-- Validation -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
 		<!-- ModelMapper -->
 <!--		<dependency>-->
 <!--			<groupId>org.modelmapper</groupId>-->

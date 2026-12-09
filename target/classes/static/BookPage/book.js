@@ -660,7 +660,7 @@ class BookPage {
                 // Update character counter
                 const charCounter = document.getElementById('char-counter');
                 if (charCounter) {
-                    charCounter.textContent = '0/500 characters';
+                    charCounter.textContent = '0/50 characters';
                 }
 
                 // Reload comments immediately (not silent, show any errors)
@@ -796,7 +796,7 @@ class BookPage {
 
             // Redirect to buy page
             setTimeout(() => {
-                window.location.href = `../../BuyBookPage/buyBook.html?bookId=${this.book.id}&category=${encodeURIComponent(this.book.categoryName || this.categoryName)}`;
+                window.location.href = `../BuyBookPage/buyBook.html?bookId=${this.book.id}&category=${encodeURIComponent(this.book.categoryName || this.categoryName)}`;
             }, 800);
 
         } catch (error) {
@@ -812,7 +812,7 @@ class BookPage {
         const categoryName = this.book?.categoryName || this.categoryName;
 
         if (categoryName) {
-            window.location.href = `../CategoryPage/Category.html?category=${encodeURIComponent(categoryName)}`;
+            window.location.href = `../CategoryPage/category.html?category=${encodeURIComponent(categoryName)}`;
         } else {
             window.location.href = '../DashboardPage/dashboard.html';
         }
@@ -901,9 +901,9 @@ class BookPage {
         if (commentInput && charCounter) {
             commentInput.addEventListener('input', () => {
                 const charCount = commentInput.value.length;
-                charCounter.textContent = `${charCount}/500 characters`;
+                charCounter.textContent = `${charCount}/50 characters`;
 
-                if (charCount > 500) {
+                if (charCount > 50) {
                     charCounter.style.color = 'var(--warning)';
                 } else {
                     charCounter.style.color = 'var(--text-secondary)';

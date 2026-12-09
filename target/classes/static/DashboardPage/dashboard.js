@@ -270,7 +270,7 @@ class DashboardManager {
 
         } catch (err) {
             console.error(err);
-            this.showSearchError(`Failed to search books for "${query}"`);
+            this.showSearchError('Failed to search books');
         }
     }
 
@@ -298,7 +298,7 @@ class DashboardManager {
         if (!results || results.length === 0) {
             searchDropdownContent.innerHTML = `
                 <div class="search-no-results">
-                    <p>No books found matching "${query}"</p>
+                    <p>No books found</p>
                 </div>
             `;
         } else {
@@ -337,10 +337,13 @@ class DashboardManager {
 
                 const info = document.createElement('div');
                 info.className = 'search-result-info';
-                info.innerHTML = `
-                    <div class="search-result-title">${book.title || 'Unknown Title'}</div>
-                    <div class="search-result-author">${book.author || 'unknown author'}</div>
-                `;
+                const title = document.createElement('div');
+                title.className = 'search-result-title';
+                title.textContent = book.title || 'Unknown Title';
+                const author = document.createElement('div');
+                author.className = 'search-result-author';
+                author.textContent = book.author || 'unknown author';
+                info.append(title, author);
 
                 item.appendChild(imgContainer);
                 item.appendChild(info);

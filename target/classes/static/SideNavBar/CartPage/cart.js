@@ -119,7 +119,6 @@ class CartManager {
 
         const book = item.booksDto;
         const totalPrice = (book.price * item.quantity).toFixed(2);
-        const pricePerItem = item.quantity > 1 ? `($${book.price.toFixed(2)} each)` : '';
 
         // Format published date
         const publishedDate = new Date(book.published).toLocaleDateString('en-US', {
@@ -129,9 +128,11 @@ class CartManager {
         });
 
         // Create image source from base64
-        const imgSrc = book.base64CoverBookImage.startsWith('data:')
-            ? book.base64CoverBookImage
-            : `data:image/jpeg;base64,${book.base64CoverBookImage}`;
+        const cover = book.base64CoverBookImage || '';
+        const imgSrc = !cover || cover.startsWith('data:') ? cover : `data:image/jpeg;base64,${cover}`;
+
+        const esc = value => String(value ?? '').replace(/[&<>"']/g,
+            c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[c]);
 
         div.innerHTML = `
             <div class="book-card">
@@ -145,7 +146,7 @@ class CartManager {
                             </svg>
                         </button>
                         <div class="menu-dropdown" id="menu-${index}">
-                            <button class="menu-item" onclick="cartManager.removeItem(${book.bookId}, '${item.categoryName}')">
+                            <button class="menu-item" data-action="remove">
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                                 </svg>
@@ -157,16 +158,16 @@ class CartManager {
 
                 <div class="book-card-content">
                     <div class="book-cover-wrapper">
-                        <img src="${imgSrc}" alt="${book.title}" class="book-cover" />
+                        <img src="${imgSrc}" alt="${esc(book.title)}" class="book-cover" />
                     </div>
 
                     <div class="book-info-wrapper">
-                        <h3 class="book-title">${book.title}</h3>
+                        <h3 class="book-title">${esc(book.title)}</h3>
                         <div class="book-meta">
-                            <p><span class="meta-label">Author:</span> ${book.author}</p>
-                            <p><span class="meta-label">Category:</span> ${item.categoryName}</p>
+                            <p><span class="meta-label">Author:</span> ${esc(book.author)}</p>
+                            <p><span class="meta-label">Category:</span> ${esc(item.categoryName)}</p>
                             <p><span class="meta-label">Published:</span> ${publishedDate}</p>
-                            <p><span class="meta-label">Publisher:</span> ${book.publisher}</p>
+                            <p><span class="meta-label">Publisher:</span> ${esc(book.publisher)}</p>
                         </div>
                     </div>
                 </div>
@@ -175,14 +176,14 @@ class CartManager {
                     <div class="quantity-section">
                         <span class="qty-label">Qty:</span>
                         <div class="quantity-controls">
-                            <button class="qty-btn" onclick="cartManager.updateQuantity(${book.bookId}, '${item.categoryName}', -1)"
+                            <button class="qty-btn" data-action="decrease"
                                 ${item.quantity <= 1 ? 'disabled' : ''}>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <line x1="5" y1="12" x2="19" y2="12"/>
                                 </svg>
                             </button>
                             <span class="qty-value">${item.quantity}</span>
-                            <button class="qty-btn" onclick="cartManager.updateQuantity(${book.bookId}, '${item.categoryName}', 1)"
+                            <button class="qty-btn" data-action="increase"
                                 ${item.quantity >= 10 ? 'disabled' : ''}>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <line x1="12" y1="5" x2="12" y2="19"/>
@@ -192,7 +193,7 @@ class CartManager {
                         </div>
                     </div>
 
-                    <button class="card-download-btn" onclick="cartManager.downloadBook('${book.base64Pdf}', '${book.title}')">
+                    <button class="card-download-btn" data-action="download">
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="7 10 12 15 17 10"/>
@@ -202,7 +203,7 @@ class CartManager {
                     </button>
 
                     <div class="buy-section">
-                        <button class="card-buy-btn" onclick="cartManager.buyNow(${book.bookId}, '${item.categoryName}')">
+                        <button class="card-buy-btn" data-action="buy">
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
                                 <line x1="3" y1="6" x2="21" y2="6"/>
@@ -215,6 +216,17 @@ class CartManager {
                 </div>
             </div>
         `;
+
+        const actions = {
+            remove: () => this.removeItem(book.bookId, item.categoryName),
+            decrease: () => this.updateQuantity(book.bookId, item.categoryName, -1),
+            increase: () => this.updateQuantity(book.bookId, item.categoryName, 1),
+            download: () => this.downloadBook(book.base64Pdf, book.title),
+            buy: () => this.buyNow(book.bookId, item.categoryName)
+        };
+        div.querySelectorAll('[data-action]').forEach(btn => {
+            btn.addEventListener('click', () => actions[btn.dataset.action]());
+        });
 
         return div;
     }
@@ -584,7 +596,7 @@ class CartManager {
 
             // Redirect to buy page
             setTimeout(() => {
-                window.location.href = `../../BuyBookPage/buyBook.html?bookId=${bookId}&category=${categoryName}`;
+                window.location.href = `../../BuyBookPage/buyBook.html?bookId=${bookId}&category=${encodeURIComponent(categoryName)}`;
             }, 800);
         } catch (error) {
             console.error('Error processing purchase:', error);

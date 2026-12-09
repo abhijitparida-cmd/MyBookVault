@@ -4,11 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BookVault - Dashboard</title>
+    <link rel="stylesheet" href="../GlobalUse/theme.css">
+    <link rel="stylesheet" href="../GlobalUse/layout.css">
     <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="../SideNavBar/sideBarCommon.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../GlobalUse/effects.css">
+    <link rel="stylesheet" href="../GlobalUse/accountFeatures.css">
+    <script src="../GlobalUse/loader.js"></script>
 </head>
 <body class="light">
 <!-- Loading Screen-->
@@ -64,6 +69,39 @@
                 </div>
             </div>
 
+            <!-- Search Section -->
+            <section class="search-section">
+                <div class="search-container">
+                    <div class="search-input-wrapper">
+                        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="m21 21-4.35-4.35"/>
+                        </svg>
+                        <input
+                                type="text"
+                                id="search-input"
+                                class="search-input"
+                                placeholder="Search books by title, author, or category..."
+                                autocomplete="off"
+                        >
+                        <button id="search-clear" class="search-clear hidden">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Search Results Dropdown -->
+                    <div id="search-dropdown" class="search-dropdown hidden">
+                        <div id="search-dropdown-content" class="search-dropdown-content">
+                            <!-- Search results will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
             <!-- Header Right -->
             <div class="header-right">
                 <!-- Theme Toggle -->
@@ -107,38 +145,7 @@
 
         <!-- Page Content -->
         <div class="page-content">
-            <!-- Search Section -->
-            <section class="search-section">
-                <div class="search-container">
-                    <div class="search-input-wrapper">
-                        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="11" cy="11" r="8"/>
-                            <path d="m21 21-4.35-4.35"/>
-                        </svg>
-                        <input
-                                type="text"
-                                id="search-input"
-                                class="search-input"
-                                placeholder="Search books by title, author, or category..."
-                                autocomplete="off"
-                        >
-                        <button id="search-clear" class="search-clear hidden">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="18" y1="6" x2="6" y2="18"/>
-                                <line x1="6" y1="6" x2="18" y2="18"/>
-                            </svg>
-                        </button>
-                    </div>
-
-                    <!-- Search Results Dropdown -->
-                    <div id="search-dropdown" class="search-dropdown hidden">
-                        <div id="search-dropdown-content" class="search-dropdown-content">
-                            <!-- Search results will be populated here -->
-                        </div>
-                    </div>
-                </div>
-
-            </section>
+            <section id="recentCheckouts" class="af-section" aria-label="Recently checked out books" hidden></section>
 
             <!-- Breadcrumb Navigation -->
             <nav class="breadcrumb">
@@ -202,5 +209,7 @@
 <script src="../SideNavBar/sideBar.js"></script>
 <script src = "categoryNavigation.js"></script>
 <script src="dashboard.js"></script>
+<script src="../GlobalUse/accountFeatures.js"></script>
+<script src="accountWidgets.js"></script>
 </body>
 </html>

@@ -4,10 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BookVault - Book Details</title>
+    <link rel="stylesheet" href="../GlobalUse/theme.css">
     <link rel="stylesheet" href="book.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../GlobalUse/effects.css">
+    <script src="../GlobalUse/loader.js"></script>
 </head>
 <body class="light">
 
@@ -148,8 +151,8 @@
                 <!-- Price Section -->
                 <div class="price-section">
                     <div class="price-main">
-                        <span id="book-price" class="price-current">$0.00</span>
-                        <span id="book-price-original" class="price-original hidden">$0.00</span>
+                        <span id="book-price" class="price-current">₹0.00</span>
+                        <span id="book-price-original" class="price-original hidden">₹0.00</span>
                     </div>
                     <span id="discount-badge" class="discount-badge hidden">Save 17%</span>
                 </div>
@@ -268,7 +271,7 @@
 
                     <div class="total-wrapper">
                         <span class="total-label">Total Price</span>
-                        <span id="total-price" class="total-price">$0.00</span>
+                        <span id="total-price" class="total-price">₹0.00</span>
                     </div>
                 </div>
 
@@ -289,6 +292,13 @@
                             <line x1="1" y1="10" x2="23" y2="10"/>
                         </svg>
                         Buy Now
+                    </button>
+
+                    <button type="button" id="borrow-btn" class="btn btn-secondary">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15A2.5 2.5 0 0 0 6.5 22H20v-5"/>
+                        </svg>
+                        <span id="borrow-btn-text">Borrow this book</span>
                     </button>
                 </div>
 
@@ -364,5 +374,7 @@
 <script src="../GlobalUse/global.js"></script>
 <script src="../GlobalUse/preventRedirect.js"></script>
 <script src="book.js"></script>
+<script src="../GlobalUse/accountFeatures.js"></script>
+<script src="borrow.js"></script>
 </body>
 </html>

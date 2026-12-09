@@ -11,14 +11,14 @@ class GlobalUtils {
 
     // Theme Toggle
     setupThemeToggle() {
-        const themeToggle = document.getElementById('themeToggle');
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        this.setTheme(savedTheme);
+        const saved = localStorage.getItem('theme');
+        const system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        this.setTheme(saved || system);
 
+        const themeToggle = document.getElementById('themeToggle');
         if (themeToggle) {
             themeToggle.addEventListener('click', () => {
-                const newTheme = document.body.classList.contains('dark') ? 'light' : 'dark';
-                this.setTheme(newTheme);
+                this.setTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
             });
         }
     }
@@ -38,12 +38,13 @@ class GlobalUtils {
             position: 'fixed',
             top: '20px',
             right: '20px',
-            background: 'var(--primary)',
-            color: 'var(--primary-foreground)',
+            background: 'var(--cloth-deep)',
+            color: '#fdf8e8',
+            borderLeft: '4px solid var(--gold-soft)',
             padding: '1rem 1.5rem',
             borderRadius: 'var(--radius)',
             boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
-            zIndex: '1000',
+            zIndex: '100001',
             opacity: '0',
             transform: 'translateY(-20px)',
             transition: 'all 0.3s ease'
@@ -63,10 +64,10 @@ class GlobalUtils {
         }, 3000);
     }
 
-    // Keyboard Navigation
+    // Keyboard Navigation (focus rings come from :focus-visible in CSS)
     setupKeyboardNavigation() {
         const themeToggle = document.getElementById('themeToggle');
-        if (themeToggle) {
+        if (themeToggle && themeToggle.tagName !== 'BUTTON') {
             themeToggle.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -74,33 +75,12 @@ class GlobalUtils {
                 }
             });
         }
-
-        const focusable = document.querySelectorAll('button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])');
-        focusable.forEach(el => {
-            el.addEventListener('focus', () => {
-                el.style.outline = '2px solid var(--primary)';
-                el.style.outlineOffset = '2px';
-            });
-            el.addEventListener('blur', () => {
-                el.style.outline = 'none';
-            });
-        });
     }
 
     // Performance Optimizations
     applyPerformanceOptimizations() {
-        this.preloadResources();
         this.setupLazyLoading();
         this.optimizeScrolling();
-    }
-
-    preloadResources() {
-        const link = document.createElement('link');
-        link.rel = 'preload';
-        link.as = 'font';
-        link.type = 'font/woff2';
-        link.crossOrigin = 'anonymous';
-        document.head.appendChild(link);
     }
 
     setupLazyLoading() {

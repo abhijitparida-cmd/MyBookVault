@@ -1,6 +1,7 @@
 (function () {
     const API_VALIDATE_URL = "http://localhost:8080/api/v1/auth/validate-token";
-    const SIGN_IN_PAGE = "../SignInPage/signIn.html";
+    // Resolved from this script's location, so it works from any folder
+    const SIGN_IN_PAGE = new URL("../SignInPage/signIn.html", document.currentScript.src).href;
 
     const INACTIVITY_LIMIT = 15 * 60 * 1000; // 15 minutes
     const POPUP_TIMEOUT = 60 * 1000;         // 1 minute

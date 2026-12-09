@@ -37,37 +37,8 @@ class SignUpApp {
         this.setupValidation();
     }
 
-    applyTheme() {
-        const body = document.body;
-        const themeIcon = document.getElementById('themeIcon');
-
-        if (this.theme === 'dark') {
-            body.classList.add('dark');
-            themeIcon.className = 'fas fa-sun';
-        } else {
-            body.classList.remove('dark');
-            themeIcon.className = 'fas fa-moon';
-        }
-
-        // Dispatch custom event for theme change (compatibility with existing system)
-        window.dispatchEvent(new CustomEvent('themeChange', { detail: this.theme }));
-    }
-
-    toggleTheme() {
-        this.theme = this.theme === 'light' ? 'dark' : 'light';
-        this.applyTheme();
-        // Use GlobalUtils notification instead
-        if (window.GlobalUtils) {
-            window.GlobalUtils.showNotification(`Theme switched to ${this.theme} mode`);
-        }
-    }
-
     // Event Listeners Setup
     setupEventListeners() {
-        // Theme toggle
-        document.getElementById('themeToggle').addEventListener('click', () => {
-            this.toggleTheme();
-        });
         // Password visibility toggles
         document.getElementById('passwordToggle').addEventListener('click', () => {
             this.togglePasswordVisibility('password');
@@ -110,21 +81,6 @@ class SignUpApp {
                 window.location.href = '../HomePage/index.html';
             }, 1000);
         });
-        // Listen for theme changes from external sources (your existing GlobalUtils)
-        window.addEventListener('themeChange', (event) => {
-            if (event.detail !== this.theme) {
-                this.theme = event.detail;
-                this.applyTheme();
-            }
-        });
-
-        // Listen for system theme changes
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-            if (!localStorage.getItem('theme')) {
-                this.theme = e.matches ? 'dark' : 'light';
-                this.applyTheme();
-            }
-        });
         // OTP Modal events
         document.getElementById('closeOtpModal').addEventListener('click', () => {
             this.closeOTPModal();
@@ -160,7 +116,8 @@ class SignUpApp {
 
     // Real-time validation setup
     setupValidation() {
-        const fields = ['firstName', 'lastName', 'email', 'mobile', 'username', 'gender', 'password', 'confirmPassword'];
+        // username and mobile have their own handlers below
+        const fields = ['firstName', 'lastName', 'email', 'gender', 'password', 'confirmPassword'];
 
         fields.forEach(field => {
             const element = document.getElementById(field);
@@ -189,6 +146,11 @@ class SignUpApp {
 
     // Handle input changes with validation
     handleInputChange(field, value) {
+        // a changed email must be verified again
+        if (field === 'email' && value !== this.formData.email && this.emailVerified) {
+            this.emailVerified = false;
+            document.getElementById('emailVerifiedIcon').style.display = 'none';
+        }
         this.formData[field] = value;
         this.validateField(field, value);
         this.updateFormState();
@@ -197,7 +159,6 @@ class SignUpApp {
     // Handle username change with API check
     handleUsernameChange(value) {
         this.formData.username = value;
-        this.validateField('username', value);
 
         // Clear previous timeout
         if (this.usernameCheckTimeout) {
@@ -225,8 +186,11 @@ class SignUpApp {
         errorMsg.classList.remove('show');
         successMsg.classList.remove('show');
 
-        // Only proceed if username is valid format and has minimum length
-        if (value.length >= 4 && this.isValidUsername(value)) {
+        // shown after the reset above, so the format hint stays visible
+        this.validateField('username', value);
+
+        // Only check names with a valid format (3-20 characters)
+        if (this.isValidUsername(value)) {
             // Set timeout for API check (1 second delay)
             this.usernameCheckTimeout = setTimeout(() => {
                 this.isCheckingUsername = true;
@@ -352,6 +316,9 @@ class SignUpApp {
                 },
                 body: JSON.stringify({ username })
             });
+
+            // ignore a reply for a name the user has since changed
+            if (username !== this.formData.username) return;
 
             const wrapper = document.getElementById('usernameWrapper');
             const spinner = document.getElementById('usernameCheckSpinner');
@@ -567,7 +534,7 @@ class SignUpApp {
             requirements.push({ met: false, text: 'Include numbers' });
         }
 
-        if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+        if (/[^A-Za-z0-9]/.test(password)) {
             score += 1;
             requirements.push({ met: true, text: 'Include special characters' });
         } else {
@@ -725,7 +692,7 @@ class SignUpApp {
 
         contactInfo.textContent = email;
         otpInput.value = '';
-        modal.style.display = 'flex';
+        modal.classList.add('show');
 
         this.otpModal.isOpen = true;
         this.startOTPTimer();
@@ -737,7 +704,7 @@ class SignUpApp {
     // Close OTP Modal
     closeOTPModal() {
         const modal = document.getElementById('otpModal');
-        modal.style.display = 'none';
+        modal.classList.remove('show');
 
         this.otpModal.isOpen = false;
         this.stopOTPTimer();
@@ -961,6 +928,7 @@ class SignUpApp {
                 }
 
                 // Redirect to sign in page
+                this.accountCreated = true;
                 setTimeout(() => {
                     if (window.GlobalUtils) {
                         window.GlobalUtils.showNotification('Redirecting to sign in page...');
@@ -980,7 +948,7 @@ class SignUpApp {
             }
         } finally {
             this.isSubmitting = false;
-            submitBtn.disabled = false;
+            submitBtn.disabled = !!this.accountCreated;
             submitBtn.classList.remove('loading');
             submitSpinner.style.display = 'none'; // Hide spinner
             btnText.textContent = 'Sign Up';

@@ -29,7 +29,6 @@ class CategoryPage {
 
             await this.loadUserData();
             await this.loadCategoryFromURL();
-            await this.loadBooks();
             this.initializeEventListeners();
             this.initializeTheme();
             this.initializeSidebar();
@@ -382,7 +381,7 @@ class CategoryPage {
         card.innerHTML = `
             <div class="book-card-image">
                 ${coverImageUrl ?
-                    `<img src="${coverImageUrl}" alt="${this.escapeHtml(book.name)}" class="book-cover" onerror="this.outerHTML='<div class=\\"book-cover-fallback\\">📖</div>'">` :
+                    `<img src="${coverImageUrl}" alt="${this.escapeHtml(book.name)}" class="book-cover" >` :
                     `<div class="book-cover-fallback">📖</div>`
                 }
                 ${isNew ? '<div class="new-badge">New</div>' : ''}
@@ -412,7 +411,7 @@ class CategoryPage {
                 <p class="book-author">by ${this.escapeHtml(book.author)}</p>
 
                 <div class="book-meta">
-                    <span class="book-price">$${parseFloat(book.price).toFixed(2)}</span>
+                    <span class="book-price">₹${parseFloat(book.price).toFixed(2)}</span>
                     ${book.rating ? `
                         <div class="book-rating">
                             <span class="rating-stars">★</span>
@@ -428,6 +427,8 @@ class CategoryPage {
                 </div>
             </div>
         `;
+
+        this.addImageFallback(card.querySelector('.book-cover'), 'book-cover-fallback');
 
         card.addEventListener('click', (e) => {
             if (!e.target.closest('.book-action-btn')) {
@@ -448,7 +449,9 @@ class CategoryPage {
     }
 
     handleBookClick(book) {
-        sessionStorage.setItem('selectedBook', JSON.stringify(book));
+        // The PDF is too large for sessionStorage, so leave it out
+        const { bookPdf, ...details } = book;
+        sessionStorage.setItem('selectedBook', JSON.stringify(details));
         window.location.href = `../BookPage/book.html?bookId=${book.id}&category=${encodeURIComponent(this.currentCategory.name)}`;
     }
 
@@ -807,8 +810,8 @@ class CategoryPage {
         const count = words.length;
         const wordCountEl = document.getElementById('word-count');
         
-        wordCountEl.textContent = `${count}/200 words`;
-        if (count > 200) {
+        wordCountEl.textContent = `${count}/50 words`;
+        if (count > 50) {
             wordCountEl.classList.add('error');
         } else {
             wordCountEl.classList.remove('error');
@@ -917,7 +920,7 @@ class CategoryPage {
                 item.innerHTML = `
                     <div class="search-result-left">
                         ${coverImageUrl
-                            ? `<img src="${coverImageUrl}" alt="${this.escapeHtml(book.name)}" class="search-result-image" onerror="this.outerHTML='<div class=\\'search-result-fallback\\'>📖</div>'">`
+                            ? `<img src="${coverImageUrl}" alt="${this.escapeHtml(book.name)}" class="search-result-image" >`
                             : `<div class="search-result-fallback">📖</div>`
                         }
                     </div>
@@ -925,8 +928,10 @@ class CategoryPage {
                         <h4 class="search-result-title">${this.escapeHtml(book.name)}</h4>
                         <p class="search-result-author">by ${this.escapeHtml(book.author)}</p>
                     </div>
-                    <div class="search-result-price">$${parseFloat(book.price).toFixed(2)}</div>
+                    <div class="search-result-price">₹${parseFloat(book.price).toFixed(2)}</div>
                 `;
+
+                this.addImageFallback(item.querySelector('.search-result-image'), 'search-result-fallback');
 
                 item.addEventListener('click', () => {
                     this.handleBookClick(book);
@@ -1010,12 +1015,22 @@ class CategoryPage {
     }
 
     escapeHtml(unsafe) {
-        return unsafe
-            .replace(/&/g, "&")
-            .replace(/</g, "<")
-            .replace(/>/g, ">")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
+        return String(unsafe ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    addImageFallback(img, className) {
+        if (!img) return;
+        img.addEventListener('error', () => {
+            const fallback = document.createElement('div');
+            fallback.className = className;
+            fallback.textContent = '📖';
+            img.replaceWith(fallback);
+        });
     }
 
     updateBookCount() {
@@ -1055,7 +1070,7 @@ class CategoryPage {
         if (removeCoverBtn) removeCoverBtn.classList.add('hidden');
         if (removePdfBtn) removePdfBtn.classList.add('hidden');
         if (wordCount) {
-            wordCount.textContent = '0/200 words';
+            wordCount.textContent = '0/50 words';
             wordCount.classList.remove('error');
         }
     }
@@ -1082,11 +1097,8 @@ class CategoryPage {
                 .then(html => {
                     sidebarContainer.innerHTML = html;
 
-                    setTimeout(() => {
-                        if (window.categorySidebar) {
-                            window.categorySidebar.updateCategoryInfo(this.currentCategory.name, this.currentCategory.description);
-                        }
-                    }, 100);
+                    window.categorySidebar = new window.CategorySidebar();
+                    window.categorySidebar.updateCategoryInfo(this.currentCategory.name, this.currentCategory.description);
                 })
                 .catch(error => {
                     console.error('Failed to load sidebar:', error);
@@ -1192,20 +1204,6 @@ class CategoryPage {
         logoutBtns.forEach(btn => {
             btn?.addEventListener('click', () => this.showLogoutModal());
         });
-
-        const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
-        mobileMenuToggle?.addEventListener('click', () => {
-            if (window.categorySidebar) {
-                window.categorySidebar.toggleMobile();
-            }
-        });
-
-        const sidebarExpandBtn = document.getElementById('sidebar-expand-btn');
-        sidebarExpandBtn?.addEventListener('click', () => {
-            if (window.categorySidebar) {
-                window.categorySidebar.expandSidebar();
-            }
-        });
     }
 
     setupGlobalListeners() {
@@ -1228,7 +1226,7 @@ class CategoryPage {
             const { collapsed } = e.detail;
             const expandBtn = document.getElementById('sidebar-expand-btn');
             if (expandBtn) {
-                if (collapsed && window.innerWidth >= 1024) {
+                if (collapsed && window.innerWidth > 1024) {
                     expandBtn.classList.remove('hidden');
                 } else {
                     expandBtn.classList.add('hidden');

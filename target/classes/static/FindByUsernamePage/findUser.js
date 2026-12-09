@@ -34,6 +34,9 @@ class FindUserApp {
             window.GlobalUtils.debounce((e) => this.handleOtpInput(e), 100)
         );
         document.getElementById('verifyOtpBtn').addEventListener('click', () => this.verifyOtp());
+        document.getElementById('otpInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this.verifyOtp();
+        });
         document.getElementById('modalResendBtn').addEventListener('click', () => this.resendOtp());
 
         // Password modal
@@ -380,12 +383,11 @@ class FindUserApp {
         const icon = element.querySelector('.req-icon');
         if (isMet) {
             element.classList.add('met');
-            icon.setAttribute('data-lucide', 'check');
+            icon.className = 'fas fa-check req-icon';
         } else {
             element.classList.remove('met');
-            icon.setAttribute('data-lucide', 'x');
+            icon.className = 'fas fa-times req-icon';
         }
-        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     validatePasswordMatch() {
@@ -429,6 +431,7 @@ class FindUserApp {
             if (response.ok) {
                 const data = await response.json();
                 window.GlobalUtils.showNotification(data.message || 'Password reset successfully!');
+                this.done = true;
                 setTimeout(() => window.location.href = '../SignInPage/signIn.html', 1500);
             } else {
                 const errorData = await response.json();
@@ -439,7 +442,7 @@ class FindUserApp {
             window.GlobalUtils.showNotification('Network error. Please try again.');
         } finally {
             this.state.isLoading = false;
-            this.setLoading('resetPasswordBtn', false);
+            if (!this.done) this.setLoading('resetPasswordBtn', false);
         }
     }
 

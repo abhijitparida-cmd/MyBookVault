@@ -183,7 +183,7 @@ class CategorySidebar {
         const mainContent = document.getElementById('main-content');
         if (!mainContent) return;
 
-        if (window.innerWidth >= 1024) {
+        if (window.innerWidth > 1024) {
             if (this.isCollapsed) {
                 mainContent.style.marginLeft = '64px';
             } else {
@@ -196,7 +196,7 @@ class CategorySidebar {
 
     handleResize() {
         // Close mobile menu on desktop
-        if (window.innerWidth >= 1024 && this.isMobileOpen) {
+        if (window.innerWidth > 1024 && this.isMobileOpen) {
             this.closeMobile();
         }
 
@@ -377,13 +377,8 @@ class CategorySidebar {
     }
 }
 
-// Initialize sidebar when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    // Wait a bit for other components to initialize
-    setTimeout(() => {
-        window.categorySidebar = new CategorySidebar();
-    }, 100);
-});
+// category.js creates the sidebar after loading its HTML
+window.CategorySidebar = CategorySidebar;
 
 // Export for use in other modules
 if (typeof module !== 'undefined' && module.exports) {
